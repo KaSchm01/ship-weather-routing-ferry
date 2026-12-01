@@ -276,6 +276,10 @@ def Main(jobName='', disable_prints=False, is_benchmark=False, date=None, vessel
                             from project.forecast_rl.reference_baselines import run_reference_baselines
                             run_experiment = lambda graph, nl, out, episodes=None, seed=None, **kw: \
                                 run_reference_baselines(graph, nl, out, **kw)
+                        elif os.getenv('VISIR_RL_MODE', 'train').strip().lower() == 'traces':
+                            from project.forecast_rl.traces import run_traces
+                            run_experiment = lambda graph, nl, out, episodes=None, seed=None, **kw: \
+                                run_traces(graph, nl, out, **kw)
 
                         summary = run_experiment(
                             weight_graph, namelist,
@@ -288,8 +292,9 @@ def Main(jobName='', disable_prints=False, is_benchmark=False, date=None, vessel
                             temporal_correlation=float(os.getenv('VISIR_RL_TEMPORAL_CORRELATION', '0.75')),
                             forecast_skill=float(os.getenv('VISIR_RL_FORECAST_SKILL', '0.70')),
                         )
-                        myprint('Forecast-uncertainty RL summary:')
-                        myprint(summary.to_string(index=False))
+                        if summary is not None:
+                            myprint('Forecast-uncertainty RL summary:')
+                            myprint(summary.to_string(index=False))
                     except Exception as e:
                         eprint(f'Forecast-uncertainty RL experiment failed: {str(e)}')
 

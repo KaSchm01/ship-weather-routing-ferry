@@ -93,3 +93,16 @@ def test_calibrated_route_does_not_chase_an_uninformative_forecast():
                  "forecast_skill": 0.0}, seeds=range(30))
     mean = frame.groupby("policy")["co2_tonnes"].mean()
     assert mean["calibrated_visir"] <= mean["forecast_visir"]
+
+
+def test_trace_with_zero_trust_reproduces_the_original_route():
+    from project.forecast_rl.reference_baselines import fit_forecast_error_model
+    from project.forecast_rl.traces import trace_policies
+    graph = grid_graph()
+    uncertainty = {"forecast_sigma": 0.10, "realization_sigma": 0.12, "forecast_skill": 0.7}
+    model = fit_forecast_error_model(graph, uncertainty, range(3))
+    rows = trace_policies(graph, 0, 24, 1.0, 25.0, [5, 6], uncertainty, model, progress=False)
+    for row in rows:
+        assert row["k"]["0.0"]["path"] == row["nominal"]["path"]
+        assert abs(row["k"]["0.0"]["co2"] - row["nominal"]["co2"]) < 1e-9
+        assert row["perfect"]["co2"] <= min(e["co2"] for e in row["k"].values()) + 1e-9

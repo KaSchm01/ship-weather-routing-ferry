@@ -47,8 +47,9 @@ with `visir_patch/MAIN_Tracce.py` (adds an opt-in hook; VISIR's own routes are u
 | `q_learning.py` | Tabular Q-learning agent |
 | `baselines.py`, `reference_baselines.py` | VISIR nominal / forecast / perfect-foresight routes, learned error model, untrained agent |
 | `run.py` | Training + held-out evaluation entry point |
+| `traces.py` | Route traces for a grid of trust k (website figure) |
 | `summarize_results.py` | Final paired table |
-| `tests/` | 10 unit tests (`python -m pytest project/forecast_rl/tests -q`) |
+| `tests/` | 11 unit tests (`python -m pytest project/forecast_rl/tests -q`) |
 
 Run (Anaconda Prompt, from the VISIR root, `visir-venv` environment):
 
@@ -67,8 +68,15 @@ python _d_Tracce/MAIN_Tracce.py --job adri_ionian_tracce_ITBRI_GRIGO
 rem Reference methods + learned error model: once per skill
 set VISIR_RL_MODE=baselines
 python _d_Tracce/MAIN_Tracce.py --job adri_ionian_tracce_ITBRI_GRIGO
+rem Route traces for the website: once per skill
+set VISIR_RL_MODE=traces
+python _d_Tracce/MAIN_Tracce.py --job adri_ionian_tracce_ITBRI_GRIGO
 python -m project.forecast_rl.summarize_results <forecast_rl output folder>
 ```
+
+## Checks
+
+With the uncertainty switched off (`VISIR_RL_FORECAST_SIGMA=0`, `VISIR_RL_REALIZATION_SIGMA=0`) the evaluator reproduces VISIR-2's own least-CO₂ route: 17.477 t, 23.047 h. Trust k = 0 returns the original route in every exported trace. Perfect foresight beat every other controller in 2,998 of 3,000 paired voyages (the 2 exceptions, at most 0.03 t, come from VISIR's approximate time-dependent Dijkstra).
 
 ## Website
 
