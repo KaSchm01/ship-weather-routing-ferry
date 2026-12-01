@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trusting the wave forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a careful course-project write-up; plain, exact, a little nautical.
+   IDEA: a passage-planning chart: sea-glass water field, depth-contour hairlines.
+   PICTURE: the interactive per-voyage result strip, large, in the first screen.
+   COLOUR and TYPE: sea-glass field, dark harbour ink, validated chart series; Barlow Semi Condensed + Inter.
+   LAYOUT: finding as title, interactive figure, then formulation, methods, lessons, limits, reproduce. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a1e);--ink:light-dark(#102a33,#e7f0f1);--mute:light-dark(#4f646b,#9db1b6);
+--sea:light-dark(#d6ece8,#13302f);--line:light-dark(#dfe7e8,#26393d);--card:light-dark(#ffffff,#132226);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--pf:light-dark(#8a8a8a,#8f9a9c);--seaMap:light-dark(#b7d9e8,#0c2733);--land:light-dark(#f6f3ec,#25363b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:24ch}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700}
+h3{font-size:21px;font-weight:600}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--s1)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--sea);position:relative;overflow:hidden}
+.hero svg.contours{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+.hero .wrap{position:relative}
+.kicker{font-size:15px;color:var(--mute);margin-bottom:10px}
+.lede{font-size:17px;max-width:70ch}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:6px 0}
+nav.scroll a:hover{text-decoration:underline}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+.panel{background:var(--card);border-radius:14px;padding:clamp(14px,2.4vw,26px);margin-top:22px;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(16,42,51,.35)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.controls span{font-weight:600;margin-right:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--s1);outline-offset:-3px}
+.note{font-size:14px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0 6px}
+.tile{border-top:3px solid var(--line);padding-top:8px}
+.tile b{display:block;font-family:"Barlow Semi Condensed",sans-serif;font-size:clamp(28px,3.4vw,38px);line-height:1.1;white-space:nowrap}
+.tile small{font-size:14px;color:var(--mute)}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.short{min-height:320px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:7px 9px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .12s;z-index:3}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:8px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(18px,3vw,40px)}
+dl.mdp{display:grid;grid-template-columns:9em 1fr;gap:8px 16px;margin:0}
+dl.mdp dt{font-weight:600}dl.mdp dd{margin:0}
+@media(max-width:600px){dl.mdp{grid-template-columns:1fr}dl.mdp dd{margin-bottom:6px}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:baseline}
+.alt{background:var(--sea)}
+ol.find{padding-left:1.2em;margin:0}ol.find li{margin-bottom:12px;max-width:68ch}
+pre{background:light-dark(#f2f6f6,#0b1416);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:14px;line-height:1.5;margin:0}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}
+.copy{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.copy:focus-visible{outline:3px solid var(--s1)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:820px){.mapwrap{grid-template-columns:1fr}}
+.map{position:relative;aspect-ratio:1.35/1;border-radius:14px;overflow:hidden;background:var(--seaMap)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.player{display:flex;gap:12px;align-items:center;margin-top:12px}
+.player button{font:inherit;font-size:15px;min-height:44px;min-width:92px;border-radius:8px;border:1px solid var(--line);background:var(--ink);color:var(--bg);cursor:pointer}
+.player button:focus-visible,.player input:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.player input{flex:1;accent-color:var(--s1);min-height:44px}
+.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:6px 0 14px}
+.readout div{border-top:3px solid var(--line);padding-top:6px}
+.readout b{display:block;font-family:"Barlow Semi Condensed",sans-serif;font-size:30px;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.readout small{font-size:14px;color:var(--mute)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band hero">
+<svg class="contours" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1200 600"><g fill="none" stroke="currentColor" stroke-width="1" style="color:light-dark(#9fcfc6,#24504c)">
+<path d="M-20 120 C 200 60 380 170 620 110 S 1000 40 1240 120"/><path d="M-20 200 C 220 140 400 250 640 190 S 1010 120 1240 200"/><path d="M-20 290 C 240 230 420 340 660 280 S 1020 210 1240 290"/><path d="M-20 390 C 260 330 440 440 680 380 S 1030 310 1240 390"/><path d="M-20 500 C 280 440 460 550 700 490 S 1040 420 1240 500"/></g></svg>
+<div class="wrap">
+<div class="kicker">IFT6162 course project · Ship weather routing · Vishwa Anilkumar Kachhadiya, Rafael Almeida Albuquerque, Karolina Schmidt</div>
+<h1>Teaching a ferry how far to trust the wave forecast saves twice the CO₂ of learning a routing policy</h1>
+<p class="lede">We added forecast uncertainty to the VISIR-2 ship-routing model and compared five ways to route a 125 m ferry across the Adriatic–Ionian. A small learned forecast-error model on top of VISIR's own route search never did worse than the original route and matched the perfect-foresight bound when forecasts were fully informative. Model-free Q-learning recovered less than half of that, and training it made it worse.</p>
+
+<div class="panel" id="explore">
+<div class="controls"><span id="skill-label">Forecast skill</span>
+<div class="seg" role="group" aria-labelledby="skill-label">
+<button type="button" data-skill="0.0" aria-pressed="false">0.0 · useless</button>
+<button type="button" data-skill="0.7" aria-pressed="true">0.7 · default</button>
+<button type="button" data-skill="1.0" aria-pressed="false">1.0 · fully informative</button>
+</div></div>
+<p class="note" id="skill-note"></p>
+<div class="tiles" id="tiles"></div>
+<div class="fig" id="strip"><svg role="img" aria-label="Per-voyage CO2 savings by method"></svg><div class="tip"></div></div>
+<p class="note">Each dot is one of 100 held-out voyages: CO₂ saved compared with sailing the original VISIR route through the same weather. Bars show the mean and its 95% paired confidence interval. Hover a dot for the voyage.</p>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections"><a href="#voyage">Voyage</a><a href="#trend">Across skills</a><a href="#problem">Problem</a><a href="#methods">Methods</a><a href="#lessons">What we learned</a><a href="#limits">Limits</a><a href="#reproduce">Reproduce</a></nav>
+
+<section class="band" id="voyage"><div class="wrap">
+<h2>The voyage: Bari to Igoumenitsa in about 23 hours</h2>
+<div class="mapwrap">
+<div>
+<div class="map" id="map"><svg role="img" aria-label="Animated map of the ferry sailing VISIR's least-CO2 route from Bari to Igoumenitsa"></svg></div>
+<div class="player"><button type="button" id="play">Pause</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Voyage time"></div>
+</div>
+<div>
+<div class="readout">
+<div><small>Elapsed</small><b id="r-time">0.0 h</b><small id="r-clock">17 Feb 03:00 UTC</small></div>
+<div><small>CO₂ emitted so far</small><b id="r-co2">0.00 t</b><small>least-CO₂ route</small></div>
+<div><small>Significant wave height</small><b id="r-hs">– m</b><small id="r-wave">at the ship</small></div>
+<div><small>Speed over ground</small><b id="r-sog">– kn</b><small>engine load 70%</small></div>
+</div>
+<p>VISIR's least-CO₂ route (blue) bends slightly off the shortest route (dashed) to meet the waves at a better angle: 0.4 nmi longer, 8 minutes faster and 0.15 t less CO₂ on the unperturbed forecast. This route is the "original VISIR" baseline every method above is compared with; the ship follows its real waypoints, timings and wave heights from VISIR-2.</p>
+<p class="note">Wave fields: Copernicus Mediterranean wave model, 17 February 2026. Coastline: Natural Earth 1:10m land.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="trend"><div class="wrap">
+<h2>The calibrated planner is never worse than the original route</h2>
+<p>Raw forecasts help only when they are informative: trusted blindly at skill 0, VISIR on the raw forecast emits 5.2% more than the original route. The learned error model sets its trust to zero there and matches the original route exactly.</p>
+<div class="fig short" id="lines"><svg role="img" aria-label="Mean CO2 saving versus forecast skill for each method"></svg><div class="tip"></div></div>
+<div class="legend" id="legend"></div>
+<div class="scroll" style="margin-top:18px"><table class="stack" id="table"><thead><tr><th>Method</th><th class="n">Skill 0.0</th><th class="n">Skill 0.7</th><th class="n">Skill 1.0</th><th class="n">Arrived on time</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Percent CO₂ saved versus the original VISIR route, mean of 100 held-out voyages (trained Q-learning: also averaged over 3 training seeds). Original VISIR emits about 17.5 t per voyage.</p>
+</div></section>
+
+<section class="band alt" id="problem"><div class="wrap grid2">
+<div>
+<h2>The decision problem</h2>
+<p>A ferry leaves Bari at 03:00 on 17 February 2026 for Igoumenitsa, about 228 nautical miles and 23 hours away. VISIR-2 turns the sea into a graph of 2,604 nodes and 104,538 legs and computes the time and CO₂ of every leg, hour by hour, from Copernicus Mediterranean wave fields and the ferry's performance model.</p>
+<p>We add what the original model leaves out: the waves the ship meets differ from the waves it was promised. Each scenario draws a forecast and a hidden realization for every leg and hour, with errors correlated in time. A forecast-skill knob sets how much the forecast error predicts the realized error, while the size of the realized error stays fixed.</p>
+</div>
+<dl class="mdp">
+<dt>State</dt><dd>Current node, elapsed hour, and the forecast CO₂ and time of every leg.</dd>
+<dt>Action</dt><dd>The next leg to sail, from the legal outgoing legs (no land, no shallow water, no revisits).</dd>
+<dt>Transition</dt><dd>The ship pays the leg's realized time and CO₂; the elapsed hour moves on, which changes the cost of later legs.</dd>
+<dt>Objective</dt><dd>Minimize total realized CO₂ over the voyage.</dd>
+<dt>Constraint</dt><dd>Arrive within 50 hours (every method met it in all 1,500 evaluated voyages).</dd>
+<dt>Evaluation</dt><dd>100 held-out scenarios per skill level, the same for every method, scored over complete voyages.</dd>
+</dl>
+</div></section>
+
+<section class="band" id="methods"><div class="wrap">
+<h2>Five ways to route the same ferry</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Method</th><th>What it sees</th><th>How it decides</th></tr></thead><tbody>
+<tr><td><span class="pill" style="background:var(--ink)"></span>Original VISIR</td><td>Unperturbed costs only</td><td>VISIR's time-dependent Dijkstra, planned once before departure. The published baseline.</td></tr>
+<tr><td><span class="pill" style="background:var(--s2)"></span>VISIR on raw forecast</td><td>The forecast</td><td>Same Dijkstra, run on the forecast costs as if they were true.</td></tr>
+<tr><td><span class="pill" style="background:var(--s1)"></span>VISIR + learned error model</td><td>The forecast, plus 10 past scenarios</td><td>Fits log(realized/nominal) = a + k·log(forecast/nominal) by least squares on past voyages, then runs the Dijkstra on the corrected forecast. The slope k is how far to trust the forecast.</td></tr>
+<tr><td><span class="pill" style="background:var(--s3)"></span>Q-learning, trained</td><td>The forecast</td><td>Tabular Q-learning over (node, hour, forecast regime) on a 407-node corridor around the VISIR route; 1,000 training voyages, ε-greedy, failure penalty, 3 training seeds.</td></tr>
+<tr><td><span class="pill" style="background:var(--s4)"></span>Q-learning, untrained</td><td>The forecast</td><td>The same agent with an empty Q-table: a one-step forecast look-ahead plus a static shortest-path cost-to-go.</td></tr>
+<tr><td><span class="pill" style="background:var(--pf)"></span>Perfect foresight</td><td>The realized costs</td><td>Dijkstra on what actually happened. Not achievable: a lower bound on CO₂.</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:12px">Learned trust k: 0.00 at skill 0, 0.84 at skill 0.7, 1.20 at skill 1. The last is above 1 because in our uncertainty model the realized error is 1.2 times the forecast error.</p>
+</div></section>
+
+<section class="band alt" id="lessons"><div class="wrap">
+<h2>What we learned</h2>
+<ol class="find">
+<li><b>Most of the saving comes from the forecast, not from learning to act.</b> At skill 0.7, VISIR on the raw forecast saves 6.1% with no learning at all. Any learned method has to be compared against it, not only against the original route.</li>
+<li><b>Training made Q-learning worse.</b> The untrained agent saved 3.8% at skill 0.7; after 1,000 episodes it saved 2.6%. Training voyages still explore at random a third of the time, last 42 to 50 hours and mostly fail, and the Q-table averages over those wandering trips and failure penalties. The coarse three-level forecast state also blurs the voyage-specific information the planner uses directly.</li>
+<li><b>The useful thing to learn was the error model.</b> One fitted slope tells the planner how far to trust the forecast. It recovers 55% of the gap to perfect foresight at skill 0.7 and all of it at skill 1, and it never loses to the original route. Its edge over raw-forecast VISIR at skill 0.7 is small (0.07 t per voyage, not statistically clear); its value is robustness when forecasts are poor.</li>
+</ol>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap grid2">
+<div>
+<h2>What this does not show</h2>
+<p>Forecast errors here are synthetic. They perturb VISIR's leg costs, not the wave fields themselves, and are not calibrated against archived forecasts. The regression matches the form of our own error generator, so its near-perfect fit at skill 1 is the best case; real forecast errors will fit less cleanly.</p>
+<p>The study covers one route, one ferry, one departure and wave forcing only. The forecast is known in full at departure; we do not simulate forecasts updated during the voyage, where re-planning and learning might matter more.</p>
+</div>
+<div>
+<h2>Next steps</h2>
+<p>Fit the error model to real forecast-versus-analysis pairs from the Copernicus Mediterranean wave archive, and perturb wave height and direction before VISIR's vessel-response step. Add forecast updates every few hours with receding-horizon re-planning. Repeat across many departures in a season, as in the VISIR-2 paper.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="reproduce"><div class="wrap">
+<h2>Reproduce the results</h2>
+<p>Code: VISIR-2 v7 (Mannarini et al., 2024) with a separate <code>project/forecast_rl</code> package. Run from the VISIR folder in an Anaconda Prompt with the <code>visir-venv</code> environment; graph and wave-field steps first, then the experiments.</p>
+<div class="codehead"><b>Commands</b><button class="copy" type="button" data-copy="cmds">Copy</button></div>
+<pre id="cmds">conda activate visir-venv
+set PYTHONPATH=%CD%
+python _a_Grafi/MAIN_Grafi.py --job adri_ionian_grafo
+python _b_Campi/MAIN_Campi.py --job adri_ionian_campi
+python -m pytest project/forecast_rl/tests -q
+
+rem Q-learning: repeat for skills 0.0, 0.7, 1.0 and seeds 2026, 2027, 2028
+set VISIR_FORECAST_RL=1
+set VISIR_RL_MODE=train
+set VISIR_RL_EPISODES=1000
+set VISIR_RL_EVAL_SCENARIOS=100
+set VISIR_RL_FORECAST_SKILL=0.7
+set VISIR_RL_SEED=2026
+python _d_Tracce/MAIN_Tracce.py --job adri_ionian_tracce_ITBRI_GRIGO
+
+rem Reference methods and the learned error model: repeat for each skill
+set VISIR_RL_MODE=baselines
+python _d_Tracce/MAIN_Tracce.py --job adri_ionian_tracce_ITBRI_GRIGO
+
+rem Final table
+python -m project.forecast_rl.summarize_results &lt;path to the forecast_rl output folder&gt;</pre>
+<p class="note" style="margin-top:14px">Sources: Mannarini, G. et al. (2024), VISIR-2: ship weather routing in Python, <a href="https://gmd.copernicus.org/articles/17/4355/2024/">Geoscientific Model Development 17, 4355–4382</a>. Course brief: <a href="https://pierrelucbacon.com/rlbook/interactive/projects.html">IFT6162 projects</a>.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">Simulation study with synthetic forecast errors; numbers are not measured fuel savings at sea.</div></footer>
+
+<script>
+{
+const D = {"summary":[{"skill":0.0,"policy":"nominal_visir","co2":17.524,"pct":0.0,"lo":0.0,"hi":0.0,"save":0.0,"dur":23.09,"arr":1.0,"better":0},{"skill":0.0,"policy":"untrained_rl","co2":18.112,"pct":-3.36,"lo":-0.714,"hi":-0.462,"save":-0.588,"dur":23.8,"arr":1.0,"better":17},{"skill":0.0,"policy":"learned","co2":18.065,"pct":-3.09,"lo":-0.649,"hi":-0.434,"save":-0.541,"dur":23.75,"arr":1.0,"better":17},{"skill":0.0,"policy":"forecast_visir","co2":18.429,"pct":-5.16,"lo":-1.031,"hi":-0.779,"save":-0.905,"dur":24.19,"arr":1.0,"better":6},{"skill":0.0,"policy":"calibrated_visir","co2":17.524,"pct":0.0,"lo":0.0,"hi":0.0,"save":0.0,"dur":23.09,"arr":1.0,"better":0},{"skill":0.0,"policy":"perfect_foresight","co2":15.451,"pct":11.83,"lo":1.987,"hi":2.158,"save":2.072,"dur":20.35,"arr":1.0,"better":100},{"skill":0.7,"policy":"nominal_visir","co2":17.505,"pct":0.0,"lo":0.0,"hi":0.0,"save":0.0,"dur":23.07,"arr":1.0,"better":0},{"skill":0.7,"policy":"untrained_rl","co2":16.834,"pct":3.83,"lo":0.568,"hi":0.774,"save":0.671,"dur":22.15,"arr":1.0,"better":90},{"skill":0.7,"policy":"learned","co2":17.053,"pct":2.58,"lo":0.362,"hi":0.543,"save":0.452,"dur":22.44,"arr":1.0,"better":84},{"skill":0.7,"policy":"forecast_visir","co2":16.439,"pct":6.09,"lo":0.949,"hi":1.184,"save":1.066,"dur":21.62,"arr":1.0,"better":94},{"skill":0.7,"policy":"calibrated_visir","co2":16.371,"pct":6.48,"lo":1.019,"hi":1.25,"save":1.134,"dur":21.55,"arr":1.0,"better":95},{"skill":0.7,"policy":"perfect_foresight","co2":15.446,"pct":11.76,"lo":1.971,"hi":2.146,"save":2.059,"dur":20.34,"arr":1.0,"better":100},{"skill":1.0,"policy":"nominal_visir","co2":17.521,"pct":0.0,"lo":0.0,"hi":0.0,"save":0.0,"dur":23.09,"arr":1.0,"better":0},{"skill":1.0,"policy":"untrained_rl","co2":16.198,"pct":7.55,"lo":1.232,"hi":1.415,"save":1.323,"dur":21.33,"arr":1.0,"better":100},{"skill":1.0,"policy":"learned","co2":16.566,"pct":5.45,"lo":0.863,"hi":1.047,"save":0.955,"dur":21.81,"arr":1.0,"better":98},{"skill":1.0,"policy":"forecast_visir","co2":15.576,"pct":11.1,"lo":1.858,"hi":2.033,"save":1.946,"dur":20.51,"arr":1.0,"better":100},{"skill":1.0,"policy":"calibrated_visir","co2":15.42,"pct":11.99,"lo":2.013,"hi":2.189,"save":2.101,"dur":20.31,"arr":1.0,"better":100},{"skill":1.0,"policy":"perfect_foresight","co2":15.42,"pct":11.99,"lo":2.013,"hi":2.189,"save":2.101,"dur":20.31,"arr":1.0,"better":100}],"scen":{"0.0":{"calibrated_visir":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"forecast_visir":[-1.467,-0.883,-3.176,-2.473,-3.107,-8.43,-5.397,-6.199,-6.832,-0.32,0.281,-3.452,-2.148,-4.59,-6.66,-9.774,0.533,1.482,0.213,-3.79,-3.223,-7.894,0.181,-3.233,-1.809,-3.26,-9.972,-5.286,-2.033,-8.497,-11.822,-9.119,-5.509,-6.551,-2.361,-5.324,-6.523,-6.358,-1.398,-10.48,-9.45,-10.014,-3.158,-9.513,0.839,-9.727,-8.355,-1.388,-2.449,-7.133,-2.659,-11.564,-18.583,-2.771,-2.588,-5.965,-3.599,-7.356,-15.282,-10.089,-1.447,-4.613,-2.005,-5.504,-1.161,-10.451,-1.228,-1.619,-9.012,-4.335,-2.202,-5.059,-0.877,-6.387,-3.453,-2.271,-2.127,-5.251,-2.647,-6.941,-11.442,-4.83,-3.452,-1.901,-7.812,-8.777,-5.878,-6.865,-7.318,-3.237,-12.176,-13.638,-3.676,-4.06,-6.071,-4.403,-4.243,-2.991,-8.138,-4.6],"learned":[0.741,-2.028,-2.658,-1.395,-2.516,-2.752,0.97,-4.559,-1.512,0.318,1.148,-3.456,-1.842,-4.083,-3.897,-9.147,0.413,-2.563,-1.276,3.506,-0.334,-2.879,1.879,-2.354,-2.465,-2.336,-0.55,-6.483,3.635,-4.07,-2.903,-11.488,-4.242,-2.751,-0.454,-6.407,-8.963,-1.476,-3.296,-11.178,-6.19,-3.599,-5.362,-6.89,2.422,-4.352,-6.148,-2.626,0.303,-0.434,-1.594,-3.611,-9.834,-0.671,-2.845,-5.357,-2.682,-1.023,-9.041,-4.256,-4.443,-1.26,-3.044,-4.26,-3.748,-4.935,-1.33,0.177,-3.227,-5.111,-3.365,-5.077,-0.335,-8.283,-5.789,1.978,0.257,-4.584,-6.473,-4.547,-6.712,-3.898,-1.76,-2.821,-3.156,-3.184,1.801,-9.173,-10.462,0.445,-8.377,-5.757,-2.472,1.609,-1.355,-5.073,-4.063,2.826,-2.215,-3.692],"perfect_foresight":[12.483,9.457,15.528,12.429,13.419,13.132,9.517,13.378,12.097,13.332,12.525,11.708,14.664,9.938,10.313,7.287,11.671,14.183,14.059,14.401,11.908,12.428,12.174,10.841,13.017,14.694,13.361,13.19,13.506,8.498,13.126,8.222,13.458,12.199,13.042,10.82,11.581,9.947,13.319,8.759,8.779,10.618,10.249,8.134,14.534,11.42,12.581,14.083,14.755,10.96,14.808,12.2,9.177,15.133,14.018,9.35,12.471,10.462,7.263,10.823,11.095,11.765,12.932,10.193,11.044,9.262,14.092,15.042,11.321,11.953,9.005,8.758,14.774,11.811,9.089,17.122,12.87,9.919,10.195,9.016,11.866,9.073,15.915,10.997,11.935,11.382,10.812,5.724,7.906,12.851,12.045,9.828,12.416,13.77,16.91,11.415,9.494,14.041,9.939,12.994],"untrained_rl":[1.885,-4.09,-0.454,-1.222,-1.976,-7.593,0.332,-6.651,-1.227,-0.903,-2.634,-5.179,-2.069,-8.942,-11.052,-10.952,-0.809,-1.722,-1.111,1.384,-1.544,-3.42,0.658,-0.065,0.483,-3.605,-1.41,-5.557,-0.908,-0.901,-8.575,-11.495,-6.09,-3.84,-0.275,-7.809,-4.608,0.965,-1.435,-12.12,-6.41,-2.791,-4.04,-4.766,2.755,-5.131,-7.136,-1.915,0.089,-1.265,1.479,-3.848,-11.327,0.673,1.64,-4.975,2.99,-1.447,-5.85,-6.611,-4.286,-1.623,-1.632,-3.466,-4.042,-3.323,-1.929,0.34,-5.087,-2.278,-5.208,-5.93,0.351,-8.267,-6.942,5.15,-3.094,-7.598,-8.814,-4.1,-5.425,-1.504,-6.621,-5.211,-0.775,-1.299,3.597,-11.376,-10.868,-1.16,-10.627,-5.627,-1.13,-0.784,-0.91,-4.843,-3.244,1.661,-5.771,-3.126]},"0.7":{"calibrated_visir":[2.523,7.619,6.42,1.467,11.621,7.565,8.8,8.907,7.543,3.795,12.009,10.889,3.484,5.793,9.615,8.025,4.756,6.673,5.397,5.54,6.402,9.446,11.468,12.024,8.847,8.849,7.302,8.037,12.663,4.129,-1.208,0.714,7.752,5.502,4.612,6.329,6.353,3.311,5.115,6.458,8.325,2.876,5.088,7.839,10.066,2.049,4.591,8.368,9.841,8.669,8.595,6.702,-4.656,5.86,11.632,6.148,6.014,8.204,-0.158,3.166,6.217,8.864,8.167,6.974,12.052,4.887,11.013,8.228,5.197,3.135,9.616,7.376,9.129,1.913,3.144,7.741,7.244,2.702,6.325,4.119,4.121,6.736,5.869,9.096,1.652,7.344,6.042,9.239,4.987,7.33,-1.96,-0.851,9.741,7.014,7.677,7.579,1.709,9.672,5.524,8.364],"forecast_visir":[4.811,7.706,12.244,4.33,10.267,5.258,8.714,9.709,7.543,8.237,13.881,7.583,5.559,2.949,9.07,7.35,5.155,11.519,8.558,4.356,5.215,7.801,12.962,12.024,8.08,7.864,6.422,7.858,9.919,3.391,-1.13,1.727,7.912,4.934,8.956,7.476,2.28,3.093,2.385,5.284,2.451,1.658,5.088,8.814,10.066,2.99,5.108,8.047,9.536,3.824,6.473,6.02,-1.911,4.985,10.382,4.905,4.707,7.216,-0.843,3.042,5.481,7.181,8.167,3.308,11.282,2.866,11.027,5.944,7.155,3.135,10.053,4.032,6.249,1.262,6.665,3.399,9.103,4.351,7.015,3.186,4.121,5.893,6.009,8.905,-2.659,6.735,5.002,8.624,3.578,7.834,-2.003,-1.562,6.262,6.479,8.24,7.402,2.193,7.096,4.736,8.394],"learned":[3.784,0.46,5.015,0.23,10.169,2.426,2.89,2.874,6.521,6.42,7.2,5.069,0.294,1.897,4.832,2.633,-0.846,3.624,3.839,1.763,1.341,3.743,4.404,2.685,5.29,3.862,6.587,-1.785,9.011,1.78,1.711,-3.304,0.811,3.49,2.645,-0.721,-0.098,1.499,-0.423,1.906,0.584,1.504,4.137,3.401,2.838,1.701,4.218,5.45,6.389,3.893,2.048,-0.909,2.411,2.605,3.778,-0.92,2.255,1.963,-2.729,1.17,3.186,3.979,2.649,-0.608,7.443,0.048,2.53,0.159,4.432,0.262,3.428,1.079,1.414,-0.731,-0.565,-0.215,6.601,3.497,2.228,-0.148,2.727,0.843,4.876,2.826,0.658,5.116,5.24,3.301,1.176,4.552,-4.728,-2.258,6.418,3.36,4.461,2.89,0.229,2.704,5.006,2.724],"perfect_foresight":[10.647,10.691,14.676,9.335,14.469,13.45,10.63,14.039,12.71,14.642,14.663,14.747,10.599,11.199,13.8,10.785,6.082,13.646,11.95,9.791,9.082,11.409,15.726,14.017,13.512,11.869,13.988,11.919,14.274,11.132,13.364,8.258,12.535,9.476,12.17,10.978,11.195,7.335,9.169,12.734,9.425,11.842,8.802,13.286,11.903,8.909,12.443,14.116,17.452,13.01,12.324,11.841,9.197,12.841,15.736,10.773,10.345,9.89,5.49,9.109,10.172,14.088,11.808,8.458,17.235,10.265,14.8,11.107,13.037,11.18,12.19,11.08,12.717,10.162,10.406,12.368,13.006,11.107,10.159,7.746,12.811,10.724,15.978,11.146,9.812,11.109,11.543,10.305,7.936,12.953,7.064,10.239,13.502,10.384,14.233,12.447,10.281,12.654,13.585,13.669],"untrained_rl":[5.287,-0.109,6.745,0.413,10.57,0.146,6.184,7.809,3.82,4.882,9.755,7.028,-1.089,2.205,2.293,1.758,0.795,5.925,5.296,4.499,2.761,3.381,7.635,2.494,6.303,3.724,7.111,2.515,10.539,2.363,1.002,-0.179,3.666,6.148,5.272,-2.286,3.75,3.268,0.883,3.217,1.22,1.449,4.404,7.048,3.625,1.428,4.695,8.054,8.74,4.775,4.939,0.535,3.374,4.253,7.262,-1.484,6.366,5.058,-0.123,4.951,4.571,3.53,6.832,1.443,7.548,3.094,3.598,1.117,6.216,1.22,4.619,4.592,3.885,-3.214,2.437,9.464,7.874,0.235,6.597,-0.023,4.447,2.108,6.141,2.933,3.953,7.438,6.974,6.301,-0.18,5.157,-3.386,0.582,5.057,1.586,3.694,0.789,2.133,4.493,2.541,2.074]},"1.0":{"calibrated_visir":[10.324,7.906,10.27,8.89,14.678,11.416,12.266,12.701,13.651,10.075,15.532,15.578,7.583,10.14,15.572,13.178,6.937,12.654,10.597,10.147,8.859,13.374,15.421,15.183,12.927,12.395,15.467,12.187,14.042,10.462,11.587,11.012,13.428,8.917,10.577,11.064,13.526,7.286,7.983,11.783,11.453,12.52,13.522,15.802,10.967,9.998,13.346,13.384,14.948,13.407,12.921,11.064,9.982,11.33,14.936,13.896,9.67,12.674,10.534,12.094,8.6,10.99,11.561,9.709,16.32,10.497,12.051,10.13,13.309,11.309,13.04,12.942,12.044,10.566,13.522,6.228,13.088,12.567,10.89,9.581,13.82,14.802,12.559,14.997,8.615,13.698,11.935,15.519,11.409,12.376,6.686,11.634,14.139,10.477,12.318,14.141,8.66,11.627,15.589,14.075],"forecast_visir":[10.324,7.76,9.935,7.61,14.299,10.907,11.36,11.413,11.828,8.253,15.361,14.87,6.583,10.316,13.208,11.991,6.158,11.066,10.238,9.211,8.036,12.692,15.312,14.648,12.265,10.563,14.454,10.982,13.123,8.571,10.789,10.865,13.066,8.825,10.13,9.076,11.566,6.682,7.064,11.465,11.007,11.841,11.44,14.874,10.7,9.666,13.242,11.965,14.112,11.904,11.055,10.519,9.815,10.895,15.067,13.321,9.224,12.01,8.621,11.452,8.193,9.972,10.365,8.539,13.73,10.21,11.599,8.218,12.638,9.804,13.003,12.671,11.468,8.213,12.272,5.605,11.95,11.594,10.442,8.53,13.482,13.332,11.808,13.676,7.085,13.091,11.055,14.151,11.196,12.311,5.948,9.774,13.706,9.225,11.794,11.744,8.182,11.15,15.353,12.592],"learned":[4.653,4.888,2.976,-0.041,9.839,4.613,4.884,4.961,6.715,4.198,10.229,9.531,2.192,5.592,9.577,6.996,-0.244,4.743,4.267,3.015,2.652,8.033,5.196,6.751,5.926,4.796,9.583,4.467,8.811,3.72,5.35,2.301,5.451,4.073,4.133,4.932,8.447,2.005,2.711,7.299,6.574,5.975,9.411,13.476,1.353,3.488,7.865,7.443,7.575,6.871,4.013,2.415,6.016,3.864,7.705,6.029,5.361,3.279,3.834,4.214,2.77,7.669,6.381,3.129,5.759,5.089,6.779,3.398,7.816,3.483,4.729,5.707,3.768,3.211,9.615,0.462,7.004,5.882,3.785,1.293,6.728,4.528,5.877,6.513,2.95,8.849,5.516,11.084,3.61,6.465,1.391,3.959,5.861,4.263,5.359,4.695,2.96,5.492,8.213,10.946],"perfect_foresight":[10.324,7.906,10.27,8.89,14.678,11.416,12.266,12.701,13.651,10.075,15.532,15.578,7.583,10.14,15.572,13.178,6.937,12.654,10.597,10.147,8.859,13.374,15.421,15.183,12.927,12.395,15.467,12.187,14.042,10.462,11.587,11.012,13.428,8.917,10.577,11.064,13.526,7.286,7.983,11.783,11.453,12.52,13.522,15.802,10.967,9.998,13.346,13.384,14.948,13.407,12.921,11.064,9.982,11.33,14.936,13.896,9.67,12.674,10.534,12.094,8.6,10.99,11.561,9.709,16.32,10.497,12.051,10.13,13.309,11.309,13.04,12.942,12.044,10.566,13.522,6.228,13.088,12.567,10.89,9.581,13.82,14.802,12.559,14.997,8.615,13.698,11.935,15.519,11.409,12.376,6.686,11.634,14.139,10.477,12.318,14.141,8.66,11.627,15.589,14.075],"untrained_rl":[6.013,4.846,4.01,1.406,10.364,6.32,9.613,7.911,6.778,6.025,10.927,12.974,4.128,7.686,9.092,7.619,3.498,7.224,6.517,7.679,6.565,9.497,9.991,8.535,8.59,6.215,11.839,8.576,9.387,4.393,7.587,3.827,7.762,5.449,7.678,5.624,10.086,2.567,5.123,9.344,7.583,8.515,10.637,13.879,3.967,4.604,7.83,8.601,10.902,7.958,7.893,6.252,7.479,5.429,10.962,9.274,6.674,6.398,4.398,9.897,5.146,5.292,6.263,6.974,8.027,6.058,8.192,5.457,10.718,4.759,11.2,8.125,9.436,4.89,10.85,4.554,8.784,9.081,7.848,4.113,6.627,8.526,10.081,9.722,3.401,10.239,5.828,11.51,5.079,9.736,2.122,9.49,10.283,5.887,8.661,8.835,3.915,6.014,8.677,11.503]}},"model":{"0.0":-0.001,"0.7":0.839,"1.0":1.2}};
+const POL = [
+ {k:'perfect_foresight',n:'Perfect foresight (bound)',c:'--pf',dash:true},
+ {k:'calibrated_visir',n:'VISIR + learned error model',c:'--s1'},
+ {k:'forecast_visir',n:'VISIR on raw forecast',c:'--s2'},
+ {k:'untrained_rl',n:'Q-learning, untrained',c:'--s4'},
+ {k:'learned',n:'Q-learning, trained',c:'--s3'}];
+const SK = ['0.0','0.7','1.0'];
+const NOTE = {'0.0':'The forecast error tells you nothing about the waves the ship will meet.',
+ '0.7':'The forecast error partly predicts the real error (our default setting).',
+ '1.0':'The forecast error fully predicts the real error, though it understates its size.'};
+const S = {}; for (const r of D.summary) S[r.skill.toFixed(1)+'|'+r.policy] = r;
+const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+const col = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color || '#888'; };
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt = (v, d=1) => (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(d);
+let skill = '0.7';
+
+function tiles(){
+  const g = k => S[skill+'|'+k];
+  const nom = g('nominal_visir').co2;
+  const items = [
+    ['VISIR + learned error model', fmt(g('calibrated_visir').pct)+'%', g('calibrated_visir').co2.toFixed(2)+' t per voyage'],
+    ['VISIR on raw forecast', fmt(g('forecast_visir').pct)+'%', g('forecast_visir').co2.toFixed(2)+' t per voyage'],
+    ['Q-learning, trained', fmt(g('learned').pct)+'%', g('learned').co2.toFixed(2)+' t per voyage'],
+    ['Original VISIR route', nom.toFixed(2)+' t', 'CO₂ per voyage, the zero line']];
+  document.getElementById('tiles').innerHTML = items.map(([a,b,c]) =>
+    `<div class="tile"><small>${esc(a)}</small><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join('');
+  document.getElementById('skill-note').textContent = NOTE[skill] + ' Learned trust in the forecast: k = ' + D.model[skill].toFixed(2) + '.';
+}
+
+function strip(){
+  const box = document.getElementById('strip'), s = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = s.clientWidth, H = s.clientHeight, narrow = W < 520;
+  const L = narrow ? 14 : 210, R = 16, T = narrow ? 26 : 14, B = 34;
+  const rows = POL.slice().reverse();
+  const band = (H - T - B) / rows.length;
+  const all = SK.flatMap(k => POL.flatMap(p => D.scen[k][p.k]));
+  const lo = Math.floor(Math.min(...all)/2)*2, hi = Math.ceil(Math.max(...all)/2)*2;
+  const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
+  let h = '';
+  for (let t = lo; t <= hi; t += (narrow ? 8 : 2)) {
+    h += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H-B}" stroke="${col('--line')}"/>`;
+    h += `<text x="${x(t)}" y="${H-B+18}" font-size="12" text-anchor="middle" fill="${col('--mute')}">${t}%</text>`;
+  }
+  h += `<line x1="${x(0)}" x2="${x(0)}" y1="${T-6}" y2="${H-B}" stroke="${col('--ink')}" stroke-width="1.5"/>`;
+  h += `<text x="${x(0)+5}" y="${T+(narrow?-12:4)}" font-size="12" fill="${col('--ink')}">Original VISIR</text>`;
+  rows.forEach((p, i) => {
+    const cy = T + band * i + band / 2, vals = D.scen[skill][p.k], r = S[skill+'|'+p.k], c = col(p.c);
+    if (narrow) h += `<text x="${L}" y="${cy - band/2 + 13}" font-size="12" fill="${col('--ink')}">${esc(p.n)}</text>`;
+    else h += `<text x="${L-12}" y="${cy+4}" font-size="13" text-anchor="end" fill="${col('--ink')}">${esc(p.n)}</text>`;
+    const jy = narrow ? cy + 6 : cy;
+    vals.forEach((v, j) => {
+      const dy = ((j * 37) % 21 - 10) / 10 * Math.min(10, band * .22);
+      h += `<circle cx="${x(v)}" cy="${jy+dy}" r="3.4" fill="${c}" fill-opacity=".55" data-i="${j}" data-p="${p.k}"/>`;
+    });
+    const nomco2 = S[skill+'|nominal_visir'].co2;
+    const mx = x(r.pct), lx = x(100*r.lo/nomco2), hx = x(100*r.hi/nomco2);
+    h += `<rect x="${Math.min(lx,hx)}" y="${jy-band*.3}" width="${Math.max(2,Math.abs(hx-lx))}" height="${band*.6}" fill="${c}" fill-opacity=".18" rx="3"/>`;
+    h += `<line x1="${mx}" x2="${mx}" y1="${jy-band*.32}" y2="${jy+band*.32}" stroke="${col('--ink')}" stroke-width="2.5"/>`;
+  });
+  s.innerHTML = h;
+  s.onmousemove = e => {
+    const t = e.target;
+    if (t.tagName !== 'circle') { tip.style.opacity = 0; return; }
+    const p = POL.find(q => q.k === t.dataset.p), i = +t.dataset.i, v = D.scen[skill][p.k][i];
+    tip.textContent = `${p.n} · voyage ${i+1}: ${fmt(v,2)}% CO₂ vs original`;
+    const bx = box.getBoundingClientRect();
+    tip.style.left = Math.min(e.clientX - bx.left + 12, bx.width - tip.offsetWidth - 4) + 'px';
+    tip.style.top = (e.clientY - bx.top - 34) + 'px'; tip.style.opacity = 1;
+  };
+  s.onmouseleave = () => tip.style.opacity = 0;
+}
+
+function lines(){
+  const box = document.getElementById('lines'), s = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = s.clientWidth, H = s.clientHeight, narrow = W < 520;
+  const L = 46, R = narrow ? 18 : 30, T = 14, B = 46;
+  const ys = POL.flatMap(p => SK.map(k => S[k+'|'+p.k].pct));
+  const lo = Math.floor(Math.min(...ys)/2.5)*2.5 - 1, hi = Math.ceil(Math.max(...ys)/2.5)*2.5;
+  const x = i => L + i / (SK.length - 1) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let h = '';
+  for (let t = Math.ceil(lo/2.5)*2.5; t <= hi; t += 2.5) {
+    h += `<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${col(t===0?'--ink':'--line')}" stroke-width="${t===0?1.5:1}"/>`;
+    h += `<text x="${L-8}" y="${y(t)+4}" font-size="12" text-anchor="end" fill="${col('--mute')}">${t}%</text>`;
+  }
+  SK.forEach((k, i) => h += `<text x="${x(i)}" y="${H-B+20}" font-size="12" text-anchor="${i===0?'start':i===2?'end':'middle'}" fill="${col('--mute')}">skill ${k}</text>`);
+  h += `<text x="${(L+W-R)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="${col('--mute')}">Forecast skill (three tested settings)</text>`;
+  POL.forEach(p => {
+    const c = col(p.c), pts = SK.map((k, i) => [x(i), y(S[k+'|'+p.k].pct)]);
+    h += `<polyline points="${pts.map(q => q.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="2" ${p.dash?'stroke-dasharray="6 5"':''}/>`;
+    pts.forEach((q, i) => h += `<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="${c}" stroke="${col('--bg')}" stroke-width="2"/><circle cx="${q[0]}" cy="${q[1]}" r="14" fill="transparent" data-k="${p.k}" data-s="${SK[i]}"/>`);
+  });
+  s.innerHTML = h;
+  s.onmousemove = e => {
+    const t = e.target;
+    if (!t.dataset || !t.dataset.k) { tip.style.opacity = 0; return; }
+    const p = POL.find(q => q.k === t.dataset.k), r = S[t.dataset.s+'|'+p.k];
+    tip.textContent = `${p.n}, skill ${t.dataset.s}: ${fmt(r.pct)}% (${r.co2.toFixed(2)} t)`;
+    const bx = box.getBoundingClientRect();
+    tip.style.left = Math.max(4, Math.min(e.clientX - bx.left + 12, bx.width - tip.offsetWidth - 4)) + 'px';
+    tip.style.top = (e.clientY - bx.top - 34) + 'px'; tip.style.opacity = 1;
+  };
+  s.onmouseleave = () => tip.style.opacity = 0;
+}
+
+function table(){
+  const rows = [{k:'nominal_visir',n:'Original VISIR route',c:'--ink'}].concat(POL.slice(1), POL.slice(0,1));
+  document.querySelector('#table tbody').innerHTML = rows.map(p =>
+    `<tr><td><span class="pill" style="background:var(${p.c})"></span>${esc(p.n)}</td>` +
+    SK.map(k => `<td class="n">${p.k==='nominal_visir'?'0.0%':fmt(S[k+'|'+p.k].pct)+'%'}</td>`).join('') +
+    `<td class="n">${(100*Math.min(...SK.map(k=>S[k+'|'+p.k].arr))).toFixed(0)}%</td></tr>`).join('');
+  document.getElementById('legend').innerHTML = POL.map(p =>
+    `<span><i style="background:var(${p.c})"></i>${esc(p.n)}</span>`).join('') + `<span><i style="background:var(--ink)"></i>Original VISIR (0%)</span>`;
+}
+
+
+const M = {"land":[[[21.6,42.2],[21.6,38.7],[20.907,38.7],[20.883,38.779],[20.873,38.795],[20.86,38.804],[20.845,38.8],[20.831,38.788],[20.819,38.774],[20.811,38.763],[20.804,38.773],[20.792,38.767],[20.773,38.761],[20.767,38.774],[20.729,38.804],[20.737,38.823],[20.741,38.841],[20.749,38.857],[20.767,38.864],[20.789,38.864],[20.8,38.865],[20.794,38.88],[20.786,38.884],[20.764,38.892],[20.756,38.907],[20.754,38.925],[20.757,38.94],[20.77,38.959],[20.775,38.952],[20.782,38.935],[20.798,38.926],[20.817,38.921],[20.836,38.929],[20.85,38.944],[20.86,38.961],[20.87,38.953],[20.867,38.94],[20.872,38.933],[20.887,38.926],[20.904,38.928],[20.916,38.936],[20.921,38.954],[20.937,38.944],[20.959,38.947],[20.975,38.947],[20.989,38.943],[20.998,38.938],[21.009,38.934],[21.027,38.933],[21.027,38.912],[21.026,38.898],[21.034,38.892],[21.048,38.889],[21.061,38.882],[21.085,38.864],[21.089,38.878],[21.099,38.885],[21.092,38.905],[21.102,38.911],[21.121,38.91],[21.137,38.903],[21.16,38.881],[21.167,38.875],[21.181,38.885],[21.173,38.891],[21.167,38.911],[21.155,38.913],[21.142,38.931],[21.14,38.941],[21.147,38.954],[21.142,38.962],[21.145,38.971],[21.153,38.977],[21.16,38.998],[21.136,39.023],[21.085,39.063],[21.078,39.057],[21.074,39.043],[21.065,39.041],[21.055,39.038],[21.037,39.022],[21.058,39.009],[21.003,39.015],[20.991,39.024],[20.979,39.031],[20.97,39.037],[20.954,39.034],[20.944,39.039],[20.938,39.048],[20.94,39.061],[20.948,39.07],[20.931,39.065],[20.909,39.069],[20.901,39.077],[20.888,39.067],[20.87,39.059],[20.871,39.043],[20.882,39.041],[20.845,39.037],[20.86,39.042],[20.858,39.059],[20.846,39.063],[20.846,39.077],[20.832,39.077],[20.826,39.07],[20.838,39.092],[20.834,39.108],[20.822,39.114],[20.811,39.105],[20.805,39.111],[20.795,39.099],[20.787,39.094],[20.777,39.091],[20.792,39.081],[20.788,39.072],[20.784,39.049],[20.777,39.042],[20.769,39.038],[20.762,39.032],[20.757,39.022],[20.743,39.029],[20.745,39.015],[20.757,39.015],[20.804,38.985],[20.823,38.978],[20.83,38.971],[20.82,38.962],[20.802,38.971],[20.773,38.978],[20.757,38.974],[20.747,38.958],[20.735,38.95],[20.729,38.957],[20.726,38.967],[20.719,38.974],[20.712,38.979],[20.708,38.99],[20.702,38.998],[20.709,39.009],[20.716,39.015],[20.706,39.049],[20.687,39.072],[20.66,39.09],[20.628,39.105],[20.596,39.124],[20.518,39.201],[20.488,39.217],[20.479,39.225],[20.482,39.234],[20.477,39.243],[20.475,39.255],[20.476,39.267],[20.482,39.275],[20.47,39.278],[20.453,39.28],[20.448,39.289],[20.433,39.283],[20.419,39.283],[20.406,39.289],[20.394,39.297],[20.366,39.288],[20.325,39.304],[20.293,39.333],[20.291,39.365],[20.277,39.375],[20.27,39.387],[20.259,39.397],[20.236,39.399],[20.243,39.406],[20.235,39.42],[20.224,39.436],[20.216,39.44],[20.233,39.445],[20.254,39.444],[20.267,39.447],[20.264,39.461],[20.254,39.469],[20.216,39.489],[20.233,39.494],[20.245,39.492],[20.264,39.502],[20.254,39.514],[20.236,39.521],[20.222,39.521],[20.222,39.509],[20.214,39.515],[20.202,39.52],[20.191,39.522],[20.202,39.53],[20.183,39.533],[20.166,39.535],[20.15,39.534],[20.134,39.53],[20.141,39.538],[20.146,39.547],[20.147,39.558],[20.147,39.571],[20.154,39.564],[20.168,39.57],[20.175,39.577],[20.174,39.593],[20.186,39.604],[20.182,39.624],[20.165,39.634],[20.148,39.638],[20.14,39.642],[20.121,39.657],[20.105,39.661],[20.097,39.666],[20.089,39.673],[20.045,39.681],[20.022,39.688],[20.01,39.694],[19.997,39.693],[19.989,39.687],[19.984,39.701],[19.987,39.718],[20.003,39.748],[19.986,39.754],[19.996,39.783],[20.014,39.833],[20.016,39.845],[20.01,39.866],[19.999,39.871],[19.984,39.872],[19.962,39.879],[19.959,39.889],[19.941,39.899],[19.931,39.902],[19.914,39.902],[19.906,39.913],[19.921,39.927],[19.931,39.935],[19.941,39.94],[19.924,39.953],[19.877,40.022],[19.87,40.035],[19.863,40.045],[19.855,40.05],[19.823,40.051],[19.807,40.053],[19.797,40.057],[19.805,40.063],[19.777,40.078],[19.772,40.068],[19.762,40.077],[19.749,40.085],[19.741,40.1],[19.733,40.11],[19.719,40.116],[19.653,40.132],[19.598,40.158],[19.566,40.18],[19.509,40.194],[19.476,40.214],[19.381,40.295],[19.37,40.309],[19.365,40.317],[19.352,40.362],[19.344,40.374],[19.309,40.401],[19.297,40.414],[19.29,40.42],[19.316,40.438],[19.333,40.439],[19.348,40.431],[19.384,40.397],[19.393,40.386],[19.407,40.363],[19.412,40.348],[19.414,40.334],[19.424,40.33],[19.445,40.334],[19.466,40.341],[19.475,40.348],[19.482,40.439],[19.479,40.454],[19.453,40.465],[19.419,40.492],[19.391,40.522],[19.386,40.543],[19.393,40.537],[19.399,40.521],[19.414,40.523],[19.434,40.506],[19.446,40.511],[19.453,40.53],[19.455,40.554],[19.442,40.573],[19.416,40.583],[19.392,40.578],[19.386,40.551],[19.379,40.566],[19.31,40.644],[19.304,40.653],[19.309,40.665],[19.323,40.675],[19.339,40.684],[19.352,40.694],[19.361,40.71],[19.365,40.727],[19.366,40.786],[19.369,40.802],[19.378,40.813],[19.396,40.817],[19.407,40.821],[19.397,40.839],[19.398,40.853],[19.405,40.861],[19.411,40.867],[19.406,40.88],[19.391,40.895],[19.381,40.908],[19.39,40.914],[19.405,40.918],[19.425,40.94],[19.441,40.949],[19.427,40.937],[19.435,40.913],[19.427,40.893],[19.427,40.872],[19.438,40.887],[19.441,40.872],[19.454,40.886],[19.507,40.905],[19.523,40.921],[19.525,40.945],[19.515,40.965],[19.501,40.983],[19.495,41.003],[19.492,40.977],[19.48,40.954],[19.454,40.924],[19.448,40.934],[19.459,40.943],[19.47,40.957],[19.477,40.975],[19.475,40.996],[19.454,41.006],[19.441,41.021],[19.445,41.031],[19.456,41.107],[19.451,41.123],[19.445,41.129],[19.441,41.137],[19.464,41.151],[19.467,41.163],[19.467,41.176],[19.469,41.188],[19.51,41.237],[19.517,41.256],[19.513,41.277],[19.503,41.294],[19.488,41.306],[19.472,41.311],[19.45,41.311],[19.432,41.314],[19.419,41.323],[19.414,41.341],[19.414,41.383],[19.411,41.392],[19.396,41.402],[19.393,41.414],[19.406,41.4],[19.429,41.401],[19.445,41.415],[19.441,41.441],[19.465,41.451],[19.489,41.466],[19.509,41.487],[19.517,41.513],[19.514,41.53],[19.507,41.536],[19.496,41.539],[19.482,41.544],[19.468,41.554],[19.452,41.575],[19.441,41.585],[19.528,41.577],[19.556,41.583],[19.585,41.62],[19.592,41.609],[19.603,41.602],[19.613,41.605],[19.605,41.632],[19.592,41.633],[19.587,41.641],[19.558,41.661],[19.578,41.688],[19.576,41.719],[19.571,41.752],[19.571,41.77],[19.59,41.766],[19.599,41.779],[19.6,41.8],[19.592,41.819],[19.466,41.855],[19.451,41.863],[19.433,41.869],[19.365,41.852],[19.347,41.864],[19.31,41.895],[19.293,41.901],[19.22,41.919],[19.203,41.927],[19.178,41.934],[19.17,41.938],[19.162,41.948],[19.163,41.959],[19.16,41.969],[19.145,41.978],[19.138,41.985],[19.144,41.993],[19.139,42.042],[19.083,42.081],[19.075,42.096],[19.084,42.11],[19.076,42.116],[19.064,42.12],[19.049,42.14],[19.011,42.14],[19.002,42.15],[19.0,42.161],[18.988,42.164],[18.968,42.189],[18.953,42.2],[15.4,42.2],[15.4,41.908],[15.446,41.907],[15.611,41.928],[15.774,41.921],[16.027,41.944],[16.111,41.928],[16.14,41.92],[16.161,41.893],[16.179,41.893],[16.176,41.877],[16.184,41.858],[16.192,41.821],[16.193,41.808],[16.193,41.791],[16.184,41.78],[16.167,41.763],[16.146,41.749],[16.128,41.742],[16.107,41.738],[16.09,41.726],[16.063,41.701],[16.028,41.68],[15.925,41.64],[15.9,41.615],[15.891,41.577],[15.896,41.536],[15.912,41.503],[15.934,41.479],[15.961,41.459],[16.022,41.428],[16.085,41.413],[16.1,41.404],[16.114,41.393],[16.301,41.328],[16.46,41.263],[16.521,41.25],[16.539,41.239],[16.554,41.227],[16.594,41.207],[16.831,41.146],[16.851,41.133],[16.858,41.14],[16.885,41.124],[17.057,41.082],[17.203,41.021],[17.276,40.98],[17.31,40.955],[17.348,40.912],[17.361,40.906],[17.378,40.902],[17.414,40.881],[17.476,40.83],[17.492,40.824],[17.512,40.82],[17.548,40.802],[17.635,40.785],[17.645,40.78],[17.748,40.748],[17.844,40.694],[17.922,40.683],[17.956,40.67],[17.955,40.647],[17.992,40.653],[18.007,40.651],[18.011,40.635],[18.016,40.625],[18.039,40.608],[18.037,40.557],[18.12,40.505],[18.212,40.465],[18.231,40.461],[18.259,40.431],[18.27,40.421],[18.303,40.4],[18.329,40.367],[18.344,40.352],[18.362,40.345],[18.37,40.339],[18.437,40.268],[18.5,40.152],[18.509,40.142],[18.511,40.128],[18.517,40.114],[18.508,40.095],[18.492,40.085],[18.484,40.055],[18.47,40.043],[18.434,40.023],[18.411,39.979],[18.408,39.968],[18.404,39.947],[18.395,39.926],[18.4,39.89],[18.4,39.879],[18.386,39.825],[18.384,39.814],[18.374,39.8],[18.347,39.798],[18.33,39.803],[18.282,39.833],[18.266,39.838],[18.224,39.838],[18.211,39.839],[18.187,39.852],[18.162,39.861],[18.131,39.883],[18.094,39.903],[18.081,39.906],[18.072,39.912],[18.007,39.986],[17.995,39.995],[18.011,40.003],[18.02,40.01],[18.022,40.022],[18.016,40.036],[18.005,40.045],[17.978,40.052],[17.967,40.057],[18.003,40.074],[18.011,40.096],[17.997,40.12],[17.967,40.146],[17.941,40.163],[17.926,40.176],[17.92,40.191],[17.919,40.21],[17.917,40.227],[17.911,40.24],[17.9,40.249],[17.913,40.249],[17.863,40.286],[17.848,40.29],[17.512,40.304],[17.494,40.307],[17.44,40.331],[17.41,40.33],[17.392,40.335],[17.375,40.349],[17.351,40.355],[17.296,40.379],[17.24,40.395],[17.213,40.406],[17.2,40.42],[17.223,40.428],[17.243,40.441],[17.248,40.457],[17.228,40.474],[17.247,40.48],[17.296,40.473],[17.316,40.482],[17.323,40.498],[17.304,40.499],[17.262,40.489],[17.269,40.496],[17.247,40.503],[17.229,40.497],[17.211,40.487],[17.19,40.482],[17.176,40.493],[17.172,40.502],[17.166,40.509],[17.156,40.512],[17.133,40.513],[17.05,40.519],[16.976,40.493],[16.912,40.445],[16.863,40.391],[16.783,40.302],[16.761,40.27],[16.738,40.211],[16.731,40.201],[16.716,40.194],[16.679,40.146],[16.64,40.119],[16.625,40.108],[16.605,40.084],[16.597,40.047],[16.599,40.034],[16.614,39.997],[16.632,39.966],[16.622,39.954],[16.605,39.943],[16.589,39.92],[16.542,39.885],[16.508,39.838],[16.492,39.805],[16.49,39.775],[16.502,39.747],[16.529,39.722],[16.516,39.69],[16.546,39.661],[16.591,39.637],[16.625,39.625],[16.75,39.62],[16.782,39.612],[16.798,39.603],[16.816,39.591],[16.831,39.576],[16.837,39.56],[16.846,39.553],[16.906,39.53],[16.953,39.499],[16.971,39.495],[16.995,39.493],[17.011,39.486],[17.023,39.475],[17.036,39.461],[17.057,39.442],[17.089,39.423],[17.124,39.409],[17.159,39.406],[17.122,39.338],[17.115,39.283],[17.115,39.269],[17.118,39.256],[17.125,39.245],[17.142,39.222],[17.146,39.211],[17.14,39.179],[17.122,39.121],[17.125,39.091],[17.148,39.054],[17.152,39.046],[17.158,39.04],[17.193,39.031],[17.206,39.029],[17.187,39.019],[17.177,39.012],[17.172,38.966],[17.139,38.937],[17.128,38.929],[17.119,38.92],[17.104,38.899],[17.095,38.919],[17.071,38.923],[17.042,38.916],[17.022,38.906],[16.996,38.93],[16.981,38.937],[16.957,38.94],[16.935,38.939],[16.839,38.918],[16.728,38.879],[16.688,38.856],[16.679,38.848],[16.671,38.841],[16.611,38.817],[16.586,38.798],[16.574,38.785],[16.564,38.757],[16.551,38.741],[16.539,38.723],[16.535,38.7],[15.944,38.7],[15.968,38.713],[16.003,38.725],[16.049,38.728],[16.121,38.721],[16.136,38.724],[16.153,38.731],[16.179,38.748],[16.201,38.776],[16.215,38.814],[16.222,38.857],[16.22,38.899],[16.215,38.919],[16.205,38.934],[16.19,38.944],[16.169,38.947],[16.154,38.955],[16.14,38.974],[16.083,39.075],[16.042,39.311],[16.034,39.345],[15.995,39.439],[15.958,39.478],[15.933,39.514],[15.905,39.536],[15.876,39.551],[15.868,39.564],[15.86,39.589],[15.85,39.615],[15.837,39.653],[15.816,39.679],[15.806,39.696],[15.789,39.797],[15.784,39.81],[15.779,39.82],[15.77,39.83],[15.782,39.869],[15.774,39.891],[15.742,39.93],[15.734,39.944],[15.728,39.964],[15.713,39.981],[15.679,40.009],[15.652,40.044],[15.63,40.058],[15.625,40.065],[15.624,40.078],[15.61,40.073],[15.535,40.078],[15.513,40.068],[15.495,40.047],[15.46,40.029],[15.43,40.0],[15.41,39.994],[15.4,42.2]],[[20.567,38.7],[20.581,38.724],[20.585,38.745],[20.603,38.782],[20.612,38.786],[20.62,38.796],[20.633,38.817],[20.645,38.828],[20.664,38.841],[20.686,38.85],[20.69,38.841],[20.702,38.837],[20.718,38.823],[20.722,38.807],[20.723,38.793],[20.729,38.782],[20.724,38.77],[20.728,38.752],[20.73,38.736],[20.725,38.725],[20.703,38.7],[20.716,38.7],[20.723,38.707]],[[20.092,39.434],[20.097,39.423],[20.106,39.393],[20.118,39.378],[20.106,39.365],[20.097,39.371],[20.072,39.376],[20.049,39.39],[20.032,39.395],[20.015,39.398],[19.999,39.399],[19.99,39.403],[19.965,39.421],[19.955,39.426],[19.938,39.428],[19.924,39.428],[19.912,39.43],[19.922,39.438],[19.928,39.447],[19.893,39.456],[19.88,39.461],[19.866,39.469],[19.855,39.489],[19.848,39.51],[19.841,39.552],[19.829,39.572],[19.81,39.589],[19.784,39.604],[19.761,39.613],[19.749,39.62],[19.722,39.666],[19.701,39.673],[19.69,39.674],[19.681,39.68],[19.674,39.694],[19.677,39.717],[19.672,39.724],[19.653,39.715],[19.654,39.73],[19.65,39.742],[19.642,39.748],[19.626,39.748],[19.636,39.756],[19.662,39.784],[19.667,39.794],[19.77,39.798],[19.799,39.803],[19.825,39.811],[19.852,39.825],[19.866,39.821],[19.875,39.815],[19.883,39.809],[19.893,39.803],[19.919,39.797],[19.929,39.792],[19.934,39.783],[19.941,39.79],[19.946,39.759],[19.934,39.741],[19.913,39.73],[19.852,39.711],[19.842,39.704],[19.836,39.692],[19.839,39.68],[19.848,39.67],[19.859,39.666],[19.845,39.659],[19.904,39.629],[19.928,39.625],[19.924,39.604],[19.9,39.604],[19.912,39.583],[19.932,39.479],[19.948,39.467],[19.961,39.463],[19.989,39.458],[20.003,39.454],[20.024,39.441],[20.05,39.44],[20.065,39.445],[20.074,39.449],[20.092,39.434]],[[20.14,39.242],[20.156,39.229],[20.173,39.217],[20.19,39.203],[20.202,39.18],[20.181,39.18],[20.169,39.183],[20.159,39.189],[20.138,39.209],[20.128,39.223],[20.125,39.236],[20.14,39.242]],[[20.238,39.149],[20.245,39.14],[20.258,39.133],[20.247,39.13],[20.234,39.137],[20.219,39.14],[20.215,39.148],[20.229,39.156],[20.235,39.15]],[[19.514,39.784],[19.531,39.77],[19.539,39.76],[19.524,39.759],[19.516,39.771],[19.514,39.784]],[[19.416,39.865],[19.433,39.866],[19.41,39.841],[19.394,39.838],[19.382,39.845],[19.383,39.863],[19.392,39.866],[19.411,39.863]],[[19.575,39.9],[19.595,39.891],[19.593,39.88],[19.575,39.876],[19.566,39.891],[19.575,39.9]],[[19.282,40.502],[19.292,40.494],[19.289,40.485],[19.286,40.475],[19.275,40.482],[19.27,40.492],[19.261,40.506],[19.271,40.513],[19.278,40.504]],[[15.489,42.125],[15.497,42.116],[15.492,42.107],[15.485,42.101],[15.478,42.113],[15.486,42.121]]],"co2":[{"lon":16.9667,"lat":41.1667,"t":0.0,"co2":0.0,"hs":1.13,"sog":11.05,"hdg":90.0,"wd":298.8},{"lon":17.0333,"lat":41.1667,"t":0.273,"co2":0.198,"hs":1.11,"sog":11.02,"hdg":123.5,"wd":294.8},{"lon":17.1667,"lat":41.1,"t":0.93,"co2":0.674,"hs":0.99,"sog":11.1,"hdg":123.5,"wd":290.1},{"lon":17.3,"lat":41.0333,"t":1.584,"co2":1.146,"hs":1.06,"sog":11.03,"hdg":123.4,"wd":298.0},{"lon":17.4333,"lat":40.9667,"t":2.242,"co2":1.623,"hs":1.27,"sog":10.91,"hdg":123.4,"wd":307.6},{"lon":17.5667,"lat":40.9,"t":2.907,"co2":2.107,"hs":1.31,"sog":10.92,"hdg":113.7,"wd":303.5},{"lon":17.7667,"lat":40.8333,"t":3.817,"co2":2.769,"hs":1.78,"sog":10.69,"hdg":113.7,"wd":313.4},{"lon":17.9667,"lat":40.7667,"t":4.747,"co2":3.451,"hs":1.98,"sog":10.52,"hdg":131.2,"wd":319.9},{"lon":18.1667,"lat":40.6333,"t":5.9,"co2":4.302,"hs":1.97,"sog":10.53,"hdg":134.5,"wd":324.1},{"lon":18.4333,"lat":40.4333,"t":7.525,"co2":5.501,"hs":2.22,"sog":10.33,"hdg":153.0,"wd":328.1},{"lon":18.5667,"lat":40.2333,"t":8.83,"co2":6.47,"hs":2.02,"sog":10.46,"hdg":169.1,"wd":308.5},{"lon":18.6333,"lat":39.9667,"t":10.39,"co2":7.623,"hs":2.06,"sog":9.69,"hdg":201.1,"wd":296.8},{"lon":18.5667,"lat":39.8333,"t":11.276,"co2":8.296,"hs":2.53,"sog":9.28,"hdg":190.9,"wd":292.5},{"lon":18.5,"lat":39.5667,"t":13.034,"co2":9.651,"hs":3.47,"sog":9.04,"hdg":180.0,"wd":297.2},{"lon":18.5,"lat":39.5,"t":13.478,"co2":9.997,"hs":3.65,"sog":9.07,"hdg":180.0,"wd":300.0},{"lon":18.5,"lat":39.4333,"t":13.92,"co2":10.343,"hs":3.79,"sog":9.13,"hdg":180.0,"wd":302.5},{"lon":18.5,"lat":39.3667,"t":14.358,"co2":10.686,"hs":4.11,"sog":9.33,"hdg":180.0,"wd":308.0},{"lon":18.5,"lat":39.3,"t":14.788,"co2":11.022,"hs":4.22,"sog":9.4,"hdg":180.0,"wd":309.9},{"lon":18.5,"lat":39.2333,"t":15.214,"co2":11.354,"hs":4.57,"sog":9.59,"hdg":90.0,"wd":313.9},{"lon":18.5667,"lat":39.2333,"t":15.538,"co2":11.604,"hs":4.62,"sog":9.58,"hdg":90.0,"wd":314.4},{"lon":18.6333,"lat":39.2333,"t":15.862,"co2":11.855,"hs":4.69,"sog":9.56,"hdg":90.0,"wd":315.1},{"lon":18.7,"lat":39.2333,"t":16.187,"co2":12.107,"hs":5.05,"sog":9.43,"hdg":90.0,"wd":319.2},{"lon":18.7667,"lat":39.2333,"t":16.516,"co2":12.363,"hs":5.16,"sog":9.4,"hdg":90.0,"wd":320.0},{"lon":18.8333,"lat":39.2333,"t":16.846,"co2":12.62,"hs":5.28,"sog":9.37,"hdg":90.0,"wd":320.8},{"lon":18.9,"lat":39.2333,"t":17.177,"co2":12.878,"hs":5.6,"sog":9.18,"hdg":90.0,"wd":325.9},{"lon":18.9667,"lat":39.2333,"t":17.515,"co2":13.143,"hs":5.74,"sog":9.17,"hdg":90.0,"wd":326.4},{"lon":19.0333,"lat":39.2333,"t":17.854,"co2":13.409,"hs":5.86,"sog":9.16,"hdg":90.0,"wd":326.6},{"lon":19.1,"lat":39.2333,"t":18.193,"co2":13.675,"hs":5.99,"sog":9.06,"hdg":90.0,"wd":329.0},{"lon":19.1667,"lat":39.2333,"t":18.536,"co2":13.944,"hs":6.09,"sog":9.09,"hdg":90.0,"wd":328.3},{"lon":19.2333,"lat":39.2333,"t":18.877,"co2":14.213,"hs":6.17,"sog":9.13,"hdg":90.0,"wd":327.3},{"lon":19.3,"lat":39.2333,"t":19.217,"co2":14.48,"hs":6.18,"sog":9.15,"hdg":90.0,"wd":326.8},{"lon":19.3667,"lat":39.2333,"t":19.557,"co2":14.746,"hs":6.2,"sog":9.21,"hdg":90.0,"wd":325.2},{"lon":19.4333,"lat":39.2333,"t":19.894,"co2":15.01,"hs":6.18,"sog":9.27,"hdg":90.0,"wd":323.6},{"lon":19.5,"lat":39.2333,"t":20.228,"co2":15.271,"hs":6.01,"sog":9.3,"hdg":90.0,"wd":322.9},{"lon":19.5667,"lat":39.2333,"t":20.562,"co2":15.532,"hs":5.95,"sog":9.36,"hdg":90.0,"wd":321.3},{"lon":19.6333,"lat":39.2333,"t":20.894,"co2":15.791,"hs":5.86,"sog":9.42,"hdg":90.0,"wd":319.5},{"lon":19.7,"lat":39.2333,"t":21.224,"co2":16.047,"hs":5.62,"sog":9.46,"hdg":90.0,"wd":318.2},{"lon":19.7667,"lat":39.2333,"t":21.552,"co2":16.302,"hs":5.45,"sog":9.55,"hdg":90.0,"wd":315.4},{"lon":19.8333,"lat":39.2333,"t":21.877,"co2":16.554,"hs":5.2,"sog":9.64,"hdg":90.0,"wd":312.1},{"lon":19.9,"lat":39.2333,"t":22.199,"co2":16.803,"hs":4.27,"sog":8.71,"hdg":57.2,"wd":304.1},{"lon":20.0333,"lat":39.3,"t":23.047,"co2":17.477,"hs":0,"sog":0,"hdg":0,"wd":0}],"dist":[{"lon":16.9667,"lat":41.1667,"t":0.0,"co2":0.0,"hs":1.14,"sog":10.99,"hdg":108.3,"wd":294.2},{"lon":17.2333,"lat":41.1,"t":1.158,"co2":0.84,"hs":1.36,"sog":10.84,"hdg":113.8,"wd":295.1},{"lon":17.4333,"lat":41.0333,"t":2.072,"co2":1.507,"hs":1.62,"sog":10.68,"hdg":123.4,"wd":305.3},{"lon":17.5667,"lat":40.9667,"t":2.751,"co2":2.005,"hs":1.58,"sog":10.7,"hdg":123.4,"wd":302.7},{"lon":17.7,"lat":40.9,"t":3.429,"co2":2.503,"hs":1.95,"sog":10.54,"hdg":123.4,"wd":312.8},{"lon":17.8333,"lat":40.8333,"t":4.118,"co2":3.011,"hs":2.2,"sog":10.42,"hdg":123.3,"wd":318.8},{"lon":17.9667,"lat":40.7667,"t":4.816,"co2":3.527,"hs":1.98,"sog":10.52,"hdg":131.2,"wd":319.9},{"lon":18.1667,"lat":40.6333,"t":5.969,"co2":4.378,"hs":1.97,"sog":10.53,"hdg":134.5,"wd":324.1},{"lon":18.4333,"lat":40.4333,"t":7.595,"co2":5.577,"hs":2.22,"sog":10.33,"hdg":153.0,"wd":328.1},{"lon":18.5667,"lat":40.2333,"t":8.9,"co2":6.546,"hs":2.07,"sog":10.51,"hdg":165.6,"wd":321.0},{"lon":18.6333,"lat":40.0333,"t":10.079,"co2":7.417,"hs":2.31,"sog":9.68,"hdg":190.9,"wd":298.5},{"lon":18.5667,"lat":39.7667,"t":11.765,"co2":8.699,"hs":2.77,"sog":8.81,"hdg":190.9,"wd":286.6},{"lon":18.5,"lat":39.5,"t":13.618,"co2":10.148,"hs":3.65,"sog":9.07,"hdg":180.0,"wd":300.0},{"lon":18.5,"lat":39.4333,"t":14.06,"co2":10.494,"hs":3.99,"sog":9.25,"hdg":180.0,"wd":305.9},{"lon":18.5,"lat":39.3667,"t":14.493,"co2":10.833,"hs":4.11,"sog":9.33,"hdg":180.0,"wd":308.0},{"lon":18.5,"lat":39.3,"t":14.922,"co2":11.168,"hs":4.22,"sog":9.4,"hdg":180.0,"wd":309.9},{"lon":18.5,"lat":39.2333,"t":15.349,"co2":11.5,"hs":4.57,"sog":9.59,"hdg":90.0,"wd":313.9},{"lon":18.5667,"lat":39.2333,"t":15.673,"co2":11.751,"hs":4.62,"sog":9.58,"hdg":90.0,"wd":314.4},{"lon":18.6333,"lat":39.2333,"t":15.997,"co2":12.002,"hs":4.69,"sog":9.56,"hdg":90.0,"wd":315.1},{"lon":18.7,"lat":39.2333,"t":16.322,"co2":12.253,"hs":5.05,"sog":9.43,"hdg":90.0,"wd":319.2},{"lon":18.7667,"lat":39.2333,"t":16.651,"co2":12.51,"hs":5.16,"sog":9.4,"hdg":90.0,"wd":320.0},{"lon":18.8333,"lat":39.2333,"t":16.981,"co2":12.767,"hs":5.28,"sog":9.37,"hdg":90.0,"wd":320.8},{"lon":18.9,"lat":39.2333,"t":17.312,"co2":13.025,"hs":5.6,"sog":9.18,"hdg":90.0,"wd":325.9},{"lon":18.9667,"lat":39.2333,"t":17.65,"co2":13.29,"hs":5.74,"sog":9.17,"hdg":90.0,"wd":326.4},{"lon":19.0333,"lat":39.2333,"t":17.989,"co2":13.555,"hs":5.86,"sog":9.16,"hdg":90.0,"wd":326.6},{"lon":19.1,"lat":39.2333,"t":18.328,"co2":13.821,"hs":5.99,"sog":9.06,"hdg":90.0,"wd":329.0},{"lon":19.1667,"lat":39.2333,"t":18.67,"co2":14.091,"hs":6.09,"sog":9.09,"hdg":90.0,"wd":328.3},{"lon":19.2333,"lat":39.2333,"t":19.012,"co2":14.359,"hs":6.13,"sog":9.09,"hdg":90.0,"wd":328.2},{"lon":19.3,"lat":39.2333,"t":19.353,"co2":14.627,"hs":6.18,"sog":9.15,"hdg":90.0,"wd":326.8},{"lon":19.3667,"lat":39.2333,"t":19.693,"co2":14.894,"hs":6.2,"sog":9.21,"hdg":90.0,"wd":325.2},{"lon":19.4333,"lat":39.2333,"t":20.03,"co2":15.158,"hs":6.05,"sog":9.24,"hdg":90.0,"wd":324.5},{"lon":19.5,"lat":39.2333,"t":20.366,"co2":15.421,"hs":6.01,"sog":9.3,"hdg":90.0,"wd":322.9},{"lon":19.5667,"lat":39.2333,"t":20.7,"co2":15.681,"hs":5.95,"sog":9.36,"hdg":90.0,"wd":321.3},{"lon":19.6333,"lat":39.2333,"t":21.031,"co2":15.94,"hs":5.73,"sog":9.39,"hdg":90.0,"wd":320.4},{"lon":19.7,"lat":39.2333,"t":21.362,"co2":16.198,"hs":5.62,"sog":9.46,"hdg":90.0,"wd":318.2},{"lon":19.7667,"lat":39.2333,"t":21.69,"co2":16.453,"hs":5.45,"sog":9.55,"hdg":90.0,"wd":315.4},{"lon":19.8333,"lat":39.2333,"t":22.015,"co2":16.705,"hs":5.09,"sog":9.62,"hdg":90.0,"wd":312.7},{"lon":19.9,"lat":39.2333,"t":22.338,"co2":16.954,"hs":4.27,"sog":8.71,"hdg":57.2,"wd":304.1},{"lon":20.0333,"lat":39.3,"t":23.186,"co2":17.628,"hs":0,"sog":0,"hdg":0,"wd":0}],"bbox":[15.6,21.4,38.9,42.0]};
+function mapInit(){
+  const box = document.getElementById('map'), svg = box.querySelector('svg');
+  const [L0,L1,B0,B1] = M.bbox, k = Math.cos(40.5*Math.PI/180);
+  const VW = 1000, VH = Math.round(VW * (B1-B0) / ((L1-L0)*k));
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); box.style.aspectRatio = `${VW} / ${VH}`; svg.setAttribute('preserveAspectRatio','xMidYMid slice');
+  const px = (lon,lat) => [((lon-L0)/(L1-L0))*VW, ((B1-lat)/(B1-B0))*VH];
+  const path = pts => pts.map((p,i)=>(i?'L':'M')+px(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join('')+'Z';
+  const line = pts => pts.map((w,i)=>(i?'L':'M')+px(w.lon,w.lat).map(v=>v.toFixed(1)).join(',')).join('');
+  let h = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${col('--line')}" stroke-width="1"/></pattern></defs>`;
+  for (let lat = 39; lat <= 42; lat++) { const y = px(L0,lat)[1]; h += `<line x1="0" x2="${VW}" y1="${y}" y2="${y}" stroke="${col('--ink')}" stroke-opacity=".08"/><text x="8" y="${y-4}" font-size="13" fill="${col('--mute')}">${lat}°N</text>`; }
+  for (let lon = 16; lon <= 21; lon++) { const x = px(lon,B0)[0]; h += `<line x1="${x}" x2="${x}" y1="0" y2="${VH}" stroke="${col('--ink')}" stroke-opacity=".08"/><text x="${x+4}" y="${VH-8}" font-size="13" fill="${col('--mute')}">${lon}°E</text>`; }
+  h += M.land.map(r => `<path d="${path(r)}" fill="${col('--land')}" stroke="${col('--mute')}" stroke-opacity=".5" stroke-width="1"/>`).join('');
+  h += `<path d="${line(M.dist)}" fill="none" stroke="${col('--ink')}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="6 6"/>`;
+  h += `<path d="${line(M.co2)}" fill="none" stroke="${col('--s1')}" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>`;
+  h += `<path id="trail" d="" fill="none" stroke="${col('--s1')}" stroke-width="5" stroke-linecap="round"/>`;
+  const ports = [[M.co2[0],'Bari','start'],[M.co2[M.co2.length-1],'Igoumenitsa','end']];
+  ports.forEach(([w,n,a]) => { const [x,y] = px(w.lon,w.lat); h += `<circle cx="${x}" cy="${y}" r="7" fill="${col('--ink')}"/><text x="${x + (a==='start'?-12:12)}" y="${y + (a==='start'?-14:24)}" font-size="20" font-weight="600" text-anchor="${a==='start'?'end':'start'}" fill="${col('--ink')}">${n}</text>`; });
+  h += `<g id="wavearrow" opacity=".75"><line x1="0" y1="-34" x2="0" y2="-12" stroke="${col('--s2')}" stroke-width="3"/><path d="M-6,-18 L0,-8 L6,-18Z" fill="${col('--s2')}"/></g>`;
+  h += `<g id="ship"><path d="M0,-17 C7,-9 8,6 6,14 L-6,14 C-8,6 -7,-9 0,-17Z" fill="${col('--ink')}" stroke="${col('--bg')}" stroke-width="2"/><rect x="-3.5" y="-2" width="7" height="8" rx="1.5" fill="${col('--bg')}"/></g>`;
+  h += `<g transform="translate(${VW-210},18)"><line x1="0" x2="34" y1="10" y2="10" stroke="${col('--s1')}" stroke-width="5"/><text x="44" y="15" font-size="15" fill="${col('--ink')}">Least-CO₂ route</text><line x1="0" x2="34" y1="36" y2="36" stroke="${col('--ink')}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="6 6"/><text x="44" y="41" font-size="15" fill="${col('--ink')}">Shortest route</text><line x1="17" x2="17" y1="52" y2="66" stroke="${col('--s2')}" stroke-width="3"/><text x="44" y="66" font-size="15" fill="${col('--ink')}">Waves coming from</text></g>`;
+  svg.innerHTML = h;
+  return {px, VW, VH};
+}
+let MP = null, mt = 0, playing = true, last = null;
+const T_END = M.co2[M.co2.length-1].t, DUR = 16000;
+function at(t){
+  const w = M.co2; let i = 0; while (i < w.length-2 && w[i+1].t < t) i++;
+  const a = w[i], b = w[i+1], f = Math.max(0, Math.min(1, (t-a.t)/((b.t-a.t)||1)));
+  return {i, f, lon: a.lon+(b.lon-a.lon)*f, lat: a.lat+(b.lat-a.lat)*f, co2: a.co2+(b.co2-a.co2)*f, hs: a.hs, sog: a.sog, hdg: a.hdg, wd: a.wd, a, b};
+}
+function frame(){
+  if (!MP) MP = mapInit();
+  const p = at(mt), [x,y] = MP.px(p.lon,p.lat);
+  const brg = Math.atan2((MP.px(p.b.lon,p.b.lat)[0]-MP.px(p.a.lon,p.a.lat)[0]), -(MP.px(p.b.lon,p.b.lat)[1]-MP.px(p.a.lon,p.a.lat)[1]))*180/Math.PI;
+  document.getElementById('ship').setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${brg.toFixed(1)})`);
+  document.getElementById('wavearrow').setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${p.wd.toFixed(1)})`);
+  const pts = M.co2.slice(0, p.i+1).map(w => MP.px(w.lon,w.lat)).concat([[x,y]]);
+  document.getElementById('trail').setAttribute('d', pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join(''));
+  const clock = new Date(Date.UTC(2026,1,17,3,0) + mt*3600e3);
+  document.getElementById('r-time').textContent = mt.toFixed(1) + ' h';
+  document.getElementById('r-clock').textContent = clock.getUTCDate() + ' Feb ' + String(clock.getUTCHours()).padStart(2,'0') + ':' + String(clock.getUTCMinutes()).padStart(2,'0') + ' UTC';
+  document.getElementById('r-co2').textContent = p.co2.toFixed(2) + ' t';
+  document.getElementById('r-hs').textContent = p.hs ? p.hs.toFixed(2) + ' m' : '– m';
+  document.getElementById('r-wave').textContent = p.hs ? 'waves from ' + Math.round(p.wd) + '°' : 'in port';
+  document.getElementById('r-sog').textContent = p.sog ? p.sog.toFixed(1) + ' kn' : '– kn';
+  document.getElementById('scrub').value = Math.round(mt / T_END * 1000);
+}
+function tick(ts){
+  if (playing) {
+    if (last != null) { mt += (ts - last) / DUR * T_END; if (mt >= T_END) { mt = T_END; frame(); playing = false; setTimeout(()=>{ mt = 0; playing = !reduce; last = null; }, 1800); } }
+    last = ts; frame();
+  } else last = null;
+  requestAnimationFrame(tick);
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const playBtn = document.getElementById('play');
+if (reduce) { playing = false; playBtn.textContent = 'Play'; }
+playBtn.addEventListener('click', () => { playing = !playing; if (playing && mt >= T_END) mt = 0; playBtn.textContent = playing ? 'Pause' : 'Play'; });
+document.getElementById('scrub').addEventListener('input', e => { mt = e.target.value / 1000 * T_END; playing = false; playBtn.textContent = 'Play'; frame(); });
+frame(); requestAnimationFrame(tick);
+
+function draw(){ tiles(); strip(); lines(); MP = null; frame(); }
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  skill = b.dataset.skill;
+  document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  tiles(); strip();
+}));
+document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+  catch (e) { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = 'Copy', 1800);
+}));
+table();
+const ro = new ResizeObserver(() => { strip(); lines(); });
+ro.observe(document.getElementById('strip')); ro.observe(document.getElementById('lines'));
+const mo = new MutationObserver(draw); mo.observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+draw();
+}
+</script>
+</body>
+</html>
