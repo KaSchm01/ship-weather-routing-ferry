@@ -1,0 +1,8 @@
+check,method,voyages,same_outcome,same_route,largest_cost_difference,voyages_differing,value,first_trial,agrees
+per voyage,replan_when_blocked,730,True,730.0,0.0,0.0,,,
+per voyage,mpc_persistence,730,True,730.0,0.0,0.0,,,
+per voyage,oracle,730,True,730.0,0.0,0.0,,,
+"above the oracle, all voyages (%)",replan_when_blocked,724,,,,,8.8528,8.85,True
+"above the oracle, all voyages (%)",mpc_persistence,724,,,,,4.6554,4.66,True
+"above the oracle, test voyages (%)",replan_when_blocked,110,,,,,7.0399,7.04,True
+"above the oracle, test voyages (%)",mpc_persistence,110,,,,,3.8785,3.88,True
