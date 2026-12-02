@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn what to trust</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+.twin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:22px;margin-top:22px}
+.card{background:var(--card);border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(16,42,51,.35);display:flex;flex-direction:column}
+.card .sub{color:var(--mute);font-size:15px;margin-bottom:8px}
+.big{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 10px}
+.big div{border-top:3px solid var(--line);padding-top:6px;flex:1 1 140px}
+.big b{display:block;font-family:"Barlow Semi Condensed",sans-serif;font-size:34px;line-height:1.1;white-space:nowrap}
+.big small{font-size:14px;color:var(--mute)}
+.go{margin-top:auto;display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;align-self:flex-start}
+.studyhead{background:var(--sea);border-top:6px solid var(--ink)}
+.studyhead .kicker{font-family:"Barlow Semi Condensed",Inter,sans-serif;font-size:clamp(30px,3.6vw,42px);font-weight:700;color:var(--ink);margin-bottom:8px}
+.loop{width:100%;max-width:980px;display:block;margin:10px 0 6px}
+.mini{display:grid;grid-template-columns:9em 1fr 1fr;font-size:15px;line-height:1.45}
+.mini div{padding:9px 8px;border-bottom:1px solid var(--line)}.mini .h{font-weight:600;color:var(--mute)}
+@media(max-width:700px){.mini{grid-template-columns:1fr}.mini .h:first-child{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band hero"><div class="wrap">
+<div class="kicker">IFT6162 course project · Vishwa Anilkumar Kachhadiya, Rafael Almeida Albuquerque, Karolina Schmidt</div>
+<h1>Learn what to trust, not how to act</h1>
+<p class="lede">Ship routing with VISIR-2 assumes the weather forecast is right; it never is. In two separate studies, a ferry planned in port and a sailboat that re-plans at every waypoint, learning how far to trust an imperfect forecast beat both ignoring it and trusting it fully.</p>
+
+<div class="twin">
+<div class="card">
+<h3>Study 1 · Ferry, planned in port</h3>
+<div class="sub">Bari → Igoumenitsa · least CO₂ · forecast trust k fitted from 10 past voyages</div>
+<div class="big"><div><b>+6.5%</b><small>CO₂ saved vs original VISIR (skill 0.7)</small></div><div><b>0.0%</b><small>with a useless forecast: never worse</small></div></div>
+<div class="fig" id="f1"><svg role="img" aria-label="Ferry: CO2 saved versus forecast skill"></svg><div class="tip"></div></div>
+<div class="legend" id="l1"></div>
+<a class="go" href="#ferry">Explore the ferry study ↓</a>
+</div>
+<div class="card">
+<h3>Study 2 · Sailboat, re-planning at every node</h3>
+<div class="sub">Monemvasia ↔ Marmaris · least sailing time · forecast trust w learned online by a network</div>
+<div class="big"><div><b>+4.1%</b><small>time saved vs the route planned in port, all qualities</small></div><div><b>±0.02</b><small>points from a reference told the forecast quality</small></div></div>
+<div class="fig" id="f2"><svg role="img" aria-label="Sailboat: sailing time saved versus forecast quality"></svg><div class="tip"></div></div>
+<div class="legend" id="l2"></div>
+<a class="go" href="#sailboat">Explore the sailboat study ↓</a>
+</div>
+</div>
+<p class="note" style="font-size:14px;color:var(--mute);margin-top:14px">Forecast quality runs from useless (left) to good (right) in both charts. Ferry: 100 held-out voyages per skill. Sailboat: 110 held-out test voyages per forecast timing error σ. Hover a point for its value.</p>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#idea">The idea</a><a href="#ferry">Study 1 · Ferry</a><a href="#sailboat">Study 2 · Sailboat</a><a href="#lessons">What we learned</a><a href="#limits">Limits</a><a href="#reproduce">Reproduce</a></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>The idea: learn how far to trust the forecast</h2>
+<p>VISIR-2 plans the least-cost route on a graph of the sea whose leg costs change hour by hour with the weather. It assumes the forecast is right. In both studies the ship rates each candidate leg with a blend of two predictions, "ignore the forecast" (trust 0) and "the forecast comes true" (trust 1), and only the trust is learned.</p>
+<svg class="loop" viewBox="0 0 1050 470" role="img" aria-label="Control loop shared by both studies" font-family="Inter" font-size="24">
+<defs><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10Z" fill="currentColor"/></marker></defs>
+<g style="color:var(--ink)" fill="none" stroke="currentColor" stroke-width="2.5">
+<rect x="10" y="8" width="380" height="90" rx="14" style="fill:var(--card);stroke:var(--s1)"/>
+<rect x="600" y="8" width="440" height="90" rx="14" style="fill:var(--card);stroke:var(--s2)"/>
+<rect x="10" y="170" width="380" height="140" rx="14" style="fill:var(--ink);stroke:var(--ink)"/>
+<rect x="600" y="170" width="440" height="140" rx="14" style="fill:var(--sea)"/>
+<line x1="200" y1="98" x2="200" y2="166" marker-end="url(#ma)"/>
+<line x1="820" y1="98" x2="820" y2="166" style="stroke:var(--s2)" marker-end="url(#ma)"/>
+<line x1="390" y1="230" x2="596" y2="230" marker-end="url(#ma)"/>
+<path d="M820,310 V370 H200 V314" marker-end="url(#ma)"/>
+<rect x="10" y="400" width="1030" height="62" rx="12" stroke-dasharray="9 7" style="stroke:var(--mute)"/>
+</g>
+<g style="fill:var(--ink)">
+<text x="200" y="45" text-anchor="middle" font-weight="700">Forecast</text><text x="200" y="78" text-anchor="middle" font-size="20" style="fill:var(--mute)">quality unknown to the ship</text>
+<text x="820" y="45" text-anchor="middle" font-weight="700">Disturbance</text><text x="820" y="78" text-anchor="middle" font-size="20" style="fill:var(--mute)">real weather ≠ forecast</text>
+<text x="200" y="228" text-anchor="middle" font-weight="700" style="fill:var(--bg)">Controller</text><text x="200" y="262" text-anchor="middle" font-size="20" style="fill:var(--bg)">(1 − trust)·ignore + trust·forecast</text>
+<text x="820" y="228" text-anchor="middle" font-weight="700">Vessel on the VISIR graph</text><text x="820" y="262" text-anchor="middle" font-size="20" style="fill:var(--mute)">leg cost by hour of arrival</text>
+<text x="493" y="218" text-anchor="middle" font-size="20" font-weight="600">control</text><text x="493" y="256" text-anchor="middle" font-size="20">next leg</text>
+<text x="510" y="360" text-anchor="middle" font-size="20"><tspan font-weight="600">state:</tspan> node, elapsed time (+ forecast check, Study 2)</text>
+<text x="30" y="438" font-size="20"><tspan font-weight="700">Constraints:</tspan> navigable (ferry) or wind-open (sailboat) legs only · arrival time limit</text>
+</g></svg>
+<div class="mini" style="margin-top:14px">
+<div class="h"></div><div class="h">Study 1 · Ferry</div><div class="h">Study 2 · Sailboat</div>
+<div><b>Plans</b></div><div>once, in port</div><div>again at every node (MPC)</div>
+<div><b>Cost</b></div><div>CO₂</div><div>sailing time</div>
+<div><b>Trust learned by</b></div><div>a regression of realized on forecast leg costs over 10 past voyages (one number k)</div><div>a small network (1,441 weights) that reads how well the forecast has verified so far (w at every node)</div>
+<div><b>Forecast error</b></div><div>synthetic, on leg costs; skill 0 (useless) to 1</div><div>simulated timing error of real 2022 weather; σ = 0.25 (good) to 8 (useless), never told to the boat</div>
+</div>
+</div></section>
+
+<!--FERRY_INTRO--><p>A 125 m ferry from Bari to Igoumenitsa, least CO₂, route planned once at departure. Below: the results with baselines, an interactive replay of the routes for any trust, the decision problem, the methods and the checks. <a href="ferry/index.html">Ferry study on its own page</a>.</p><!--/FERRY_INTRO-->
+<!--SAIL_INTRO--><p>A First 36.7 sailboat between Monemvasia and Marmaris, least sailing time, re-planning at every node. Below: the results with baselines, an interactive replay, the decision problem, the methods and the checks. <a href="sailboat/index.html">Sailboat study on its own page</a>.</p><!--/SAIL_INTRO-->
+<!--FERRY-->
+<!--SAILBOAT-->
+
+<section class="band alt" id="lessons"><div class="wrap">
+<h2>What we learned</h2>
+<ol class="find">
+<li><b>Trusting a forecast fully pays only when it is good.</b> With a useless forecast, VISIR on the raw forecast emitted 5.2% more CO₂ than the original route (ferry), and re-planning on it was 1.0% slower than the route planned in port (sailboat).</li>
+<li><b>The right amount of trust can be learned.</b> From past voyages (ferry: k = 0.00, 0.84, 1.20 at skill 0, 0.7, 1; never worse than the original route) or during the voyage from how well the forecast verifies (sailboat: level with a reference that is told the forecast quality).</li>
+<li><b>Learning the action directly helped little.</b> Tabular Q-learning saved 2.6% CO₂ and got worse with training; a learned correction of MPC without a forecast gained 0.26 points of sailing time.</li>
+</ol>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap">
+<h2>What this does not show</h2>
+<p>Both forecast errors are simulated: on the ferry's leg costs, matching the form of the learned error model (so skill 1 is a best case), and as a timing-only error for the sailboat. Each study covers one route; the ferry one departure. The sailboat checks its forecast against the weather over the whole sea, which a real ship would get from an analysis. The numbers show when trust pays and that it can be learned, not what a real vessel would save. Next: archived Copernicus forecasts, and forecast updates during the ferry's voyage.</p>
+</div></section>
+
+<section class="band alt" id="reproduce"><div class="wrap">
+<h2>Reproduce the results</h2>
+<p>Both studies run on VISIR-2 v7 (Mannarini et al., 2024). Ferry: copy <code>project/</code> into the VISIR root, replace <code>_d_Tracce/MAIN_Tracce.py</code> with <code>visir_patch/MAIN_Tracce.py</code>, then run Grafi, Campi and Tracce with <code>VISIR_FORECAST_RL=1</code> and <code>VISIR_RL_MODE=train</code>, <code>baselines</code> or <code>traces</code> (commands in the repository README). Sailboat: <code>value_mpc/README.md</code> lists every command; its exported VISIR data (27 GB) are not in the repository. This page: <code>python website/build_combined.py</code> after building the two study pages.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">Built on VISIR-2: Mannarini G. et al. (2024), <a href="https://gmd.copernicus.org/articles/17/4355/2024/">Geosci. Model Dev. 17, 4355–4382</a>. IFT6162 course project. Simulation studies with simulated forecast errors; numbers are not measured savings at sea.</div></footer>
+
+<script>
+
+{
+const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden'; document.body.appendChild(probe);
+const col = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+const fmt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+const F = {x:['0 · useless','0.7','1 · good'], s:[
+  {n:'Learned trust k', c:'--s1', v:[0.0,6.48,11.99]},
+  {n:'Trust the raw forecast', c:'--s2', v:[-5.16,6.09,11.10]},
+  {n:'Perfect foresight', c:'--pf', v:[11.83,11.76,11.99], dash:1}], base:'original VISIR route', unit:'CO₂ saved'};
+const B = {x:['σ 8','4','2','1','0.5','0.25'], s:[
+  {n:'Learned trust w', c:'--s1', v:[3.08,3.35,3.70,4.22,4.92,5.42]},
+  {n:'Trust the raw forecast (MPC)', c:'--s2', v:[-0.98,0.89,2.55,4.03,4.92,5.55]},
+  {n:'Ignore the forecast (MPC)', c:'--s3', v:[2.74,2.74,2.74,2.74,2.74,2.74]},
+  {n:'Perfect foresight', c:'--pf', v:[6.25,6.25,6.25,6.25,6.25,6.25], dash:1}], base:'route planned in port', unit:'time saved'};
+function chart(id, lid, D){
+  const box = document.getElementById(id), s = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = s.clientWidth, H = s.clientHeight, L = 44, R = 14, T = 12, B2 = 30;
+  const all = D.s.flatMap(q => q.v).concat([0]);
+  const lo = Math.floor(Math.min(...all)/2)*2, hi = Math.ceil(Math.max(...all)/2)*2;
+  const x = i => L + i/(D.x.length-1)*(W-L-R), y = v => T + (hi-v)/(hi-lo)*(H-T-B2);
+  let h = '';
+  for (let t = lo; t <= hi; t += 2) h += `<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${col(t===0?'--ink':'--line')}" stroke-width="${t===0?1.5:1}"/><text x="${L-7}" y="${y(t)+4}" font-size="12" text-anchor="end" fill="${col('--mute')}">${t}%</text>`;
+  D.x.forEach((l,i) => h += `<text x="${x(i)}" y="${H-10}" font-size="12" text-anchor="${i===0?'start':i===D.x.length-1?'end':'middle'}" fill="${col('--mute')}">${l}</text>`);
+  D.s.forEach(q => { const c = col(q.c);
+    h += `<polyline points="${q.v.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" ${q.dash?'stroke-dasharray="6 5"':''}/>`;
+    q.v.forEach((v,i) => h += `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${c}"/><circle cx="${x(i)}" cy="${y(v)}" r="13" fill="transparent" data-t="${q.n}, ${D.x[i]}: ${fmt(v)} ${D.unit} vs ${D.base}"/>`); });
+  s.innerHTML = h;
+  s.onmousemove = e => { const t = e.target.dataset && e.target.dataset.t; if (!t) { tip.style.opacity = 0; return; }
+    tip.textContent = t; const bx = box.getBoundingClientRect();
+    tip.style.left = Math.max(4, Math.min(e.clientX-bx.left+12, bx.width-tip.offsetWidth-4)) + 'px'; tip.style.top = (e.clientY-bx.top-34) + 'px'; tip.style.opacity = 1; };
+  s.onmouseleave = () => tip.style.opacity = 0;
+  document.getElementById(lid).innerHTML = D.s.map(q => `<span><i style="background:var(${q.c})"></i>${q.n}</span>`).join('') + `<span><i style="background:var(--ink)"></i>0 = ${D.base}</span>`;
+}
+const draw = () => { chart('f1','l1',F); chart('f2','l2',B); };
+const ro = new ResizeObserver(draw); ro.observe(document.getElementById('f1')); ro.observe(document.getElementById('f2'));
+const mo = new MutationObserver(draw); mo.observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+}
+
+</script>
+<script>
+/*FERRY_JS*/
+</script>
+<script>
+/*SAIL_JS*/
+</script>
+</body>
+</html>
