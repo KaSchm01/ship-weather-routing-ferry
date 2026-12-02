@@ -1,0 +1,29 @@
+{
+ "fixed": "trust_0.75",
+ "trust_told_sigma": {
+  "0.25": 1.0,
+  "0.5": 1.0,
+  "1": 1.0,
+  "2": 0.5,
+  "4": 0.25,
+  "8": 0.25
+ },
+ "learned": "learned:trust_hindsight",
+ "learned_other": [
+  "learned:trust_outcome"
+ ],
+ "validation_above_oracle_pct": {
+  "oracle": 0.0,
+  "learned:trust_hindsight": 3.739,
+  "learned:trust_outcome": 3.807,
+  "trust_by_skill": 4.249,
+  "trust_0.75": 4.273,
+  "trust_0.5": 4.282,
+  "trust_0.9": 4.459,
+  "trust_0.25": 4.528,
+  "mpc_forecast": 5.047,
+  "mpc_persistence": 5.682,
+  "forecast_plan": 8.717,
+  "replan_when_blocked": 11.124
+ }
+}

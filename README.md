@@ -1,18 +1,42 @@
-# Trusting the wave forecast: ship weather routing under forecast uncertainty
+# Learn what to trust, not how to act: ship weather routing with imperfect forecasts
 
 IFT6162 course project (reinforcement learning for optimal control).
 Team: Vishwa Anilkumar Kachhadiya, Rafael Almeida Albuquerque, Karolina Schmidt.
 
-**Website:** `website/index.html` (published with GitHub Pages; see below).
+Two studies on top of VISIR-2 ([Mannarini et al., 2024](https://gmd.copernicus.org/articles/17/4355/2024/)),
+which plans routes as if the weather were known. In both, learning **how far to trust an imperfect
+forecast** beats both ignoring it and trusting it fully.
 
-## Question
+| | Study 1: ferry (`project/forecast_rl/`) | Study 2: sailboat (`value_mpc/`) |
+|---|---|---|
+| Vessel, route | 125 m Ro-Pax ferry, Bari → Igoumenitsa, one departure | First 36.7 sailboat, Monemvasia ↔ Marmaris, every day of 2022 |
+| Cost | CO₂ | sailing time |
+| Control | route planned once in port | re-planned at every node (MPC) |
+| Learned | trust k, regression from 10 past voyages | trust w, network fed with how well the forecast has verified |
+| Main result | +6.5% CO₂ vs original VISIR at skill 0.7; never worse | +4.1% time vs route planned in port; level with a reference told the forecast quality |
+
+## Website
+
+`website/index.html` is the landing page with both studies; `website/ferry/` and `website/sailboat/`
+hold each study's interactive page. Published with GitHub Pages from `main`
+(Settings → Pages → Source: **GitHub Actions**).
+
+- Ferry page: built from `results/ferry/` (see Study 1 below).
+- Sailboat page: `python website/sailboat/build_site.py` (reads `results/sailboat/site_data.json`;
+  produced by `website/sailboat/export_site_data.py --out results/sailboat`).
+
+---
+
+# Study 1: ferry, planned in port
+
+### Question
 
 VISIR-2 ([Mannarini et al., 2024](https://gmd.copernicus.org/articles/17/4355/2024/)) plans a ship's
 least-CO₂ route assuming the weather is known. We add forecast uncertainty and ask which kind of
 learning helps a ferry use an imperfect forecast: learning a routing policy (tabular Q-learning) or
 learning how far to trust the forecast (a forecast-error model) and planning with VISIR's own solver.
 
-## Result (100 held-out scenarios per forecast skill; CO₂ saved versus the original VISIR route)
+### Result (100 held-out scenarios per forecast skill; CO₂ saved versus the original VISIR route)
 
 | Method | Skill 0.0 | Skill 0.7 | Skill 1.0 |
 |---|---:|---:|---:|
@@ -23,9 +47,9 @@ learning how far to trust the forecast (a forecast-error model) and planning wit
 | Perfect foresight (bound) | +11.8% | +11.8% | +12.0% |
 
 All methods arrived within the 50-hour limit in every voyage. Full table with paired 95% intervals:
-`results/final_table.csv`; figure: `results/results_figure.png`.
+`results/ferry/final_table.csv`; figure: `results/ferry/results_figure.png`.
 
-## Setup
+### Setup
 
 - Route: Bari → Igoumenitsa, 125 m ferry, departure 17 Feb 2026 03:00 UTC, waves only
   (VISIR-2 v7 quick-run inputs, Copernicus Mediterranean wave fields).
@@ -34,7 +58,7 @@ All methods arrived within the 50-hour limit in every voyage. Full table with pa
   realization (log-normal, AR(1) in time). `forecast_skill` sets how well the forecast error predicts
   the realized error; the realized error's size is fixed. Not calibrated to real forecast errors.
 
-## Code
+### Code
 
 `project/forecast_rl/` is a package that plugs into VISIR-2 v7 (GPL-3.0; download it from the
 paper's Zenodo record). Copy `project/` into the VISIR root and replace `_d_Tracce/MAIN_Tracce.py`
@@ -74,17 +98,29 @@ python _d_Tracce/MAIN_Tracce.py --job adri_ionian_tracce_ITBRI_GRIGO
 python -m project.forecast_rl.summarize_results <forecast_rl output folder>
 ```
 
-## Checks
+### Checks
 
 With the uncertainty switched off (`VISIR_RL_FORECAST_SIGMA=0`, `VISIR_RL_REALIZATION_SIGMA=0`) the evaluator reproduces VISIR-2's own least-CO₂ route: 17.477 t, 23.047 h. Trust k = 0 returns the original route in every exported trace. Perfect foresight beat every other controller in 2,998 of 3,000 paired voyages (the 2 exceptions, at most 0.03 t, come from VISIR's approximate time-dependent Dijkstra).
 
-## Website
-
-One-time: Settings → Pages → Build and deployment → Source: **GitHub Actions**. Every push to
-`main` that changes `website/` then publishes it at `https://<user>.github.io/<repository>/`.
-
-## Limitations
+### Limitations
 
 Synthetic, cost-level forecast errors; one route, one departure, waves only; the forecast is
 fixed at departure (no in-voyage updates). The error model has the same form as the error
 generator, so its fit at skill 1 is a best case.
+
+---
+
+# Study 2: sailboat, re-planning at every node
+
+Full description, results and commands: [`value_mpc/README.md`](value_mpc/README.md).
+Summary tables for the website: `results/sailboat/` (`final_table.csv`, `per_voyage.csv`, `checks.json`).
+
+Sailing time saved versus the route planned in port (110 held-out test voyages per forecast timing error σ):
+
+| Method | σ 0.25 | 0.5 | 1 | 2 | 4 | 8 | All |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Re-planning with learned trust | +5.4% | +4.9% | +4.2% | +3.7% | +3.3% | +3.1% | +4.1% |
+| Re-planning, fixed trust 0.75 | +5.4% | +4.9% | +4.2% | +3.3% | +2.4% | +1.4% | +3.6% |
+| Re-planning on the raw forecast | +5.5% | +4.9% | +4.0% | +2.6% | +0.9% | −1.0% | +2.8% |
+| Re-planning without forecast | +2.7% | +2.7% | +2.7% | +2.7% | +2.7% | +2.7% | +2.7% |
+| Perfect foresight (bound) | +6.3% | +6.3% | +6.3% | +6.3% | +6.3% | +6.3% | +6.3% |

@@ -1,0 +1,13 @@
+controller,voyages,n,ahead_of_mpc_pp,lo,hi,better,worse,same
+"learned correction, rollout targets",test weeks,110,0.42253279302604724,0.003885256073677561,0.8131600267215487,57,47,6
+"learned correction, rollout targets","training weeks, cross-fitted",502,0.22687644477576388,0.020166280957168457,0.46381817519256296,228,260,14
+"learned correction, rollout targets",pooled,612,0.26204343547434417,0.06086986578628494,0.46504279885639166,285,307,20
+"learned correction, hindsight targets",test weeks,110,0.12956482191381172,-0.33417186842108176,0.6411239367009419,42,66,2
+"learned correction, hindsight targets","training weeks, cross-fitted",502,0.18032772361892457,-0.020335773285952954,0.41474996837345696,232,263,7
+"learned correction, hindsight targets",pooled,612,0.17120367265885525,-0.025984186750153508,0.36974928646273947,274,329,9
+"learned correction, hindsight targets, no history",test weeks,110,0.2858441953519485,-0.13280425188970837,0.7235678225876877,56,46,8
+"learned correction, hindsight targets, no history","training weeks, cross-fitted",502,0.11337863639452037,-0.09364254210764664,0.3422644286615669,231,258,13
+"learned correction, hindsight targets, no history",pooled,612,0.14437734797183588,-0.04993207556715061,0.3366114715988778,287,304,21
+MPC on the forecast from the usual weather,test weeks,110,0.023943629272321534,-0.5220041594573337,0.5288395708105171,51,59,0
+MPC on the forecast from the usual weather,"training weeks, cross-fitted",502,-0.15409564390577712,-0.5167086835317396,0.2445427225116961,221,281,0
+MPC on the forecast from the usual weather,pooled,612,-0.1220951209489293,-0.462768062006046,0.21164838027168334,272,340,0
