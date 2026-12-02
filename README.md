@@ -1,7 +1,7 @@
 # Learn what to trust, not how to act: ship weather routing with imperfect forecasts
 
 IFT6162 course project (reinforcement learning for optimal control).
-Team: Vishwa Anilkumar Kachhadiya, Rafael Almeida Albuquerque, Karolina Schmidt.
+Team: Rafael Almeida Albuquerque, Vishwa Anilkumar Kachhadiya, Karolina Schmidt.
 
 Two studies on top of VISIR-2 ([Mannarini et al., 2024](https://gmd.copernicus.org/articles/17/4355/2024/)),
 which plans routes as if the weather were known. In both, learning **how far to trust an imperfect
